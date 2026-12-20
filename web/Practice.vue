@@ -705,9 +705,9 @@ function state(key: string) {
 }
 
 .numbers .filled {
-  background: #def0fc;
-  color: #1d5077;
-  box-shadow: inset 0 0 0 1px #bdd9ed;
+  background: var(--mint);
+  color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
 }
 .numbers .flagged {
   position: relative;
@@ -720,7 +720,7 @@ function state(key: string) {
   border-radius: 50%;
   right: 3px;
   top: 3px;
-  background: #c4751e;
+  background: var(--warn-ink);
 }
 .cardaside {
   position: sticky;

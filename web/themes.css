@@ -1,171 +1,685 @@
+/* ==========================================================================
+   拾题 · 五套独立设计语言（不仅是换色，而是形态、字体、材质与空间节奏的彻底切换）
+   加载顺序：styles.css → review.css → themes.css
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   主题设置弹窗与微缩样本卡
+   -------------------------------------------------------------------------- */
 .theme-scope button {
   flex: 1;
 }
 .theme-list {
   display: grid;
-  gap: 7px;
+  gap: 8px;
 }
 .theme-list button {
   display: grid;
-  grid-template-columns: 68px 1fr 20px;
+  grid-template-columns: 76px 1fr 20px;
   gap: 14px;
   text-align: left;
   border: 1px solid var(--line);
-  padding: 9px 14px 9px 10px;
-  border-radius: 12px;
+  background: var(--surface);
+  padding: 10px 14px 10px 10px;
+  border-radius: var(--radius);
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    transform 0.12s;
 }
 .theme-list button:hover,
 .theme-list button[aria-pressed='true'] {
   background: var(--mint);
   border-color: var(--green);
 }
+.theme-list button[aria-pressed='true'] {
+  box-shadow: inset 3px 0 0 var(--green);
+}
 .theme-list button > svg {
   color: var(--green);
 }
 .theme-list small {
   display: block;
-  margin-top: 3px;
+  margin-top: 2px;
+  color: var(--muted);
 }
 .theme-sample {
-  font-size: 16px;
-  letter-spacing: 0.02em;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   display: grid;
   place-items: center;
-  height: 44px;
-  border-radius: 7px;
-  background: #e0f4eb;
-  color: #146b53;
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid #c9d2cb;
+  background: linear-gradient(135deg, #f3f5f2 0%, #e4ebe5 100%);
+  color: #446354;
+  box-shadow: 0 2px 6px rgba(36, 52, 42, 0.06);
 }
 [data-sample='纸张'] {
-  background: #f3ecdc;
-  color: #815722;
+  border: 0;
+  border-top: 2.5px solid #8a6434;
+  border-bottom: 1.5px solid #c7b698;
+  border-radius: 2px;
+  background: #faf5ea;
+  color: #5d3f1a;
+  font-family: Georgia, 'Noto Serif CJK SC', 'Songti SC', serif;
+  font-weight: 500;
+  box-shadow: none;
 }
 [data-sample='夜间'] {
-  background: #192924;
-  color: #b0e9cd;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 80% 18%, rgba(125, 176, 150, 0.28), transparent 55%),
+    linear-gradient(145deg, #171a20 0%, #0e1014 100%);
+  color: #96ccb0;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 2px 8px rgba(0, 0, 0, 0.4);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 14px;
 }
 [data-sample='极简黑白'] {
-  background: #fff;
-  color: #000;
-  border: 1px solid #111;
-  border-radius: 2px;
+  background: #ffffff;
+  color: #000000;
+  border: 1.5px solid #000000;
+  border-radius: 0;
+  box-shadow: 3px 3px 0 #000000;
+  font-family: 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
 }
 [data-sample='黄纸护眼'] {
-  color: #4f341b;
-  background: linear-gradient(to right, #fbebbf 6px, #cb9d67 6px 7px, #fbebbf 7px);
-  font-family: Georgia, 'Songti SC', SimSun, serif;
+  color: #7c3520;
+  border: 1px solid #bfad86;
+  border-top: 3px double rgba(140, 48, 34, 0.65);
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    #f6eed7 9px,
+    rgba(148, 56, 40, 0.42) 9px 10px,
+    transparent 10px 12px,
+    rgba(148, 56, 40, 0.42) 12px 13px,
+    #f6eed7 13px
+  );
+  font-family: Georgia, 'Noto Serif CJK SC', 'Songti SC', SimSun, serif;
+  box-shadow:
+    1px 2px 0 #dfd2b2,
+    2px 3px 0 #cbb990;
 }
 
-:root[data-palette='极简黑白'] {
-  --paper-bg: #fff;
-  --surface: #fff;
-  --line: #d4d4d4;
-  --ink: #111;
-  --muted: #565656;
-  --mint: #f3f3f3;
-  --green: #000;
-  --danger: #111;
-  --bad-bg: #efefef;
+/* --------------------------------------------------------------------------
+   1. 明亮 · 晨雾书桌（Calm Craft Studio）
+      轻盈卡片、空气感层次、柔和低饱和雾绿
+   -------------------------------------------------------------------------- */
+:root:not([data-palette]),
+:root[data-palette='明亮'] {
+  background-image: radial-gradient(
+    ellipse 90% 48% at 65% -12%,
+    rgba(120, 152, 134, 0.08),
+    transparent 65%
+  );
+  background-attachment: fixed;
+}
+
+/* --------------------------------------------------------------------------
+   2. 纸张 · 精装书页与目次（Editorial Monograph）
+      彻底去卡片化：双线书眉、书签左条、衬线正文、藏书票卡片、PDF 融纸
+   -------------------------------------------------------------------------- */
+:root[data-palette='纸张'] {
+  --font-serif: Georgia, 'Noto Serif CJK SC', 'Songti SC', 'STSong', 'Source Han Serif SC', serif;
+  --paper-bg: #ede7da;
+  --surface: #faf5ea;
+  --surface-raised: #fdfaf2;
+  --surface-subtle: #ebe2d0;
+  --line: #d6cab4;
+  --line-strong: #b9a88b;
+  --ink: #2c2419;
+  --muted: #6c5f4c;
+  --placeholder: #968973;
+  --green: #754e23;
+  --green-hover: #5c3c19;
+  --mint: #f0e4cd;
+  --mint-hover: #e6d6b8;
+  --on-primary: #fdfaf3;
+  --focus: #9e733e;
+  --ok-bg: #e5eddf;
+  --ok-ink: #31593b;
+  --ok-line: #87a680;
+  --bad-bg: #f4e4da;
+  --bad-ink: #8c3125;
+  --bad-line: #ca9585;
+  --warn-bg: #f3e6ca;
+  --warn-ink: #7c521b;
+  --warn-line: #c7ad74;
+  --radius-sm: 2px;
   --radius: 3px;
-}
-:root[data-palette='黄纸护眼'] {
-  --paper-bg: #ebdfbe;
-  --surface: #fff3d2;
-  --line: #d7c49b;
-  --ink: #382918;
-  --muted: #725c3b;
-  --mint: #f2e3ba;
-  --green: #73431e;
-  --danger: #8e3523;
-  --bad-bg: #f6dfbf;
-  --radius: 8px;
-}
-:root:is([data-palette='极简黑白'], [data-palette='黄纸护眼']) {
-  color: var(--ink);
-  background: var(--paper-bg);
-  accent-color: var(--green);
-  & :focus-visible {
-    outline-color: var(--green);
+  --radius-lg: 4px;
+  --shadow-card: none;
+  --shadow-hover: none;
+  --shadow-dialog: 0 22px 60px rgba(42, 30, 14, 0.22);
+
+  min-height: 100%;
+  background-color: var(--paper-bg);
+  background-image:
+    radial-gradient(rgba(96, 72, 42, 0.035) 0.55px, transparent 0.7px),
+    linear-gradient(180deg, rgba(255, 252, 244, 0.45), rgba(226, 216, 196, 0.22));
+  background-size:
+    7px 7px,
+    auto;
+  background-attachment: fixed;
+
+  & :is(h1, h2, h3, .brand, .paper-title, .directory-links button, .top-inner nav button) {
+    font-family: var(--font-serif);
+    letter-spacing: 0.01em;
   }
-  &
-    :is(
-      .top,
-      dialog,
-      .modal,
-      .panel,
-      .paper,
-      .paper-list,
-      .asset,
-      .resources,
-      .empty,
-      .btn,
-      .search,
-      .sample,
-      .source,
-      .raw-source,
-      .review-index,
-      .import-controls,
-      .review-footer,
-      .batch-list,
-      .batch-row,
-      .read-options,
-      .review-panel .preview-key,
-      .numbers button,
-      input:not([type='checkbox']):not([type='file']),
-      select,
-      textarea
-    ) {
-    background: var(--surface);
+  & h1 {
+    font-weight: 600;
+    font-size: 26px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  & h1 small {
+    font-family: var(--font-serif);
+    font-style: italic;
+  }
+  & .top:not(.mini) .brand {
+    font-size: 24px;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+  }
+  & .top.mini .top-inner .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  & .brand img {
+    filter: sepia(0.45) contrast(0.95);
+  }
+
+  /* 侧栏：变成温和的“书本目次页” */
+  & .top {
+    background: #e7dfd0;
+    border-right: 1px solid var(--line-strong);
+    box-shadow: inset -1px 0 0 rgba(255, 250, 238, 0.5);
+  }
+  & .top-inner nav button {
+    border-radius: 2px;
+    color: var(--muted);
+    font-size: 15px;
+    padding-block: 10px;
+  }
+  & .top-inner nav button:hover {
+    background: rgba(117, 78, 35, 0.07);
     color: var(--ink);
-    border-color: var(--line);
+  }
+  & .top-inner nav button.active {
+    background: rgba(117, 78, 35, 0.1);
+    color: var(--green);
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--green);
+  }
+
+  /* 题库列表：彻底去卡片化，改为经典“双线书目索引表” */
+  & .paper-list {
+    border: 0;
+    border-top: 2px solid #7d6b52;
+    border-bottom: 1.5px solid #7d6b52;
+    border-radius: 0;
+    background: transparent;
     box-shadow: none;
   }
-  &
-    :is(
-      .segments,
-      .chip,
-      .soft,
-      .notice,
-      .report,
-      .sort-row,
-      .result,
-      .drop-mark,
-      .drop-zone,
-      .tile,
-      .row-trigger,
-      .paperlink,
-      .track,
-      .subject-tag,
-      .local,
-      .clean-summary,
-      .review,
-      .ai-preview,
-      .batch-tools,
-      .option b,
-      .directory-links button[aria-pressed='true'],
-      .top-inner nav button.active
-    ) {
-    background: var(--mint);
-    border-color: var(--line);
+  & .paper-list .paper {
+    background: transparent;
+    padding-block: 14px;
+    padding-inline: 10px;
+    transition: background 0.16s;
+  }
+  & .paper-list .paper:hover {
+    background: rgba(250, 245, 234, 0.72);
+  }
+  & .paper-list .paper + .paper,
+  & .sort-row + .paper {
+    border-top: 1px solid var(--line);
+  }
+  & .sort-row {
+    background: transparent;
+    border-bottom: 1px solid var(--line-strong);
+    font-family: var(--font-serif);
+    letter-spacing: 0.06em;
+  }
+
+  /* 卡片视图：变成“藏书票 / 书页扉页” */
+  & .tiles .paper {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 3px solid #96754d;
+    border-radius: 2px;
+    box-shadow: 0 2px 6px rgba(56, 42, 24, 0.05);
+    padding: 18px 20px;
+  }
+  & .tiles .paper:hover {
+    border-color: var(--line-strong);
+    border-top-color: var(--green);
+    background: var(--surface-raised);
+  }
+
+  /* 去掉现代彩色方块感，改为克制的书签徽记 */
+  & .tile {
+    border-radius: 2px;
+    background: transparent;
+    border: 1px solid var(--line-strong);
     color: var(--green);
   }
+  & .track {
+    height: 2px;
+    border-radius: 0;
+    background: var(--line);
+  }
+  & .track div {
+    border-radius: 0;
+    background: var(--green);
+  }
+
+  /* 按钮与控件：克制书卷描边感 */
+  & .primary {
+    border-radius: 2px;
+    box-shadow: none;
+    letter-spacing: 0.04em;
+    font-family: var(--font-serif);
+  }
+  & .btn,
+  & .soft {
+    border-radius: 2px;
+    box-shadow: none;
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+  }
+  & .btn:hover:not(:disabled),
+  & .soft:hover:not(:disabled) {
+    background: var(--mint);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  & .segments {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 2px;
+  }
+  & .segments button.active {
+    background: var(--surface);
+    box-shadow: none;
+    border: 1px solid var(--line-strong);
+    color: var(--green);
+  }
+
+  /* 学习页 & 阅读页：精装书内页 */
+  & :is(.study > article.panel, .panel.reading-list) {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--line-strong);
+    border-radius: 2px;
+    box-shadow: 0 2px 12px rgba(48, 36, 18, 0.06);
+  }
+  & .panel.reading-list {
+    padding-inline: clamp(20px, 5vw, 56px);
+  }
+  & :is(.study, .reading-list) :is(.stem, .read-line, .option, .pre) {
+    font-family: var(--font-serif);
+    line-height: 1.9;
+    font-size: 16px;
+  }
+  & :is(.study, .reading-list) .stem {
+    font-size: 18px;
+  }
+  & .reading-list article + article {
+    border-top: 1px solid var(--line);
+  }
+  & .option {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    padding-inline: 8px;
+  }
+  & :is(.option:hover:not(:disabled), .option.selected):not(.correct, .bad) {
+    background: var(--mint);
+    border-bottom-color: var(--green);
+  }
+  & .option b {
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    border-radius: 50%;
+    font-family: Georgia, serif;
+    color: var(--ink);
+  }
+  & .option.selected:not(.correct, .bad) b {
+    background: var(--green);
+    color: var(--on-primary);
+    border-color: var(--green);
+  }
+  & .option.correct {
+    background: var(--ok-bg);
+    color: var(--ok-ink);
+    border: 1px solid var(--ok-line);
+    border-radius: 2px;
+  }
+  & .option.correct b {
+    background: var(--ok-ink);
+    color: var(--surface);
+    border-color: var(--ok-ink);
+  }
+  & .option.bad {
+    background: var(--bad-bg);
+    color: var(--bad-ink);
+    border: 1px dashed var(--bad-line);
+    border-radius: 2px;
+  }
+  & .option.bad b {
+    background: var(--danger);
+    color: #ffffff;
+    border-color: var(--danger);
+  }
+  & .ink-area:not([data-paper='']):not([data-paper='黄纸']) {
+    background-color: #fcf7ed;
+    border: 1px solid var(--line);
+  }
+  & .ink-area[data-paper='点阵'] {
+    background-image: radial-gradient(#cbbda5 0.9px, transparent 1px);
+  }
+  & .ink-area[data-paper='方格'] {
+    background-image:
+      linear-gradient(#e0d5c1 1px, transparent 1px),
+      linear-gradient(90deg, #e0d5c1 1px, transparent 1px);
+  }
+  & .workspace-banner {
+    border-radius: 2px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  & .chip {
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--green);
+    border-radius: 2px;
+    font-family: var(--font-serif);
+  }
+  & .result {
+    border-left: 2.5px solid var(--green);
+    border-radius: 0;
+    background: #f3ecdd;
+  }
+  & .numbers button {
+    border-radius: 2px;
+    border: 1px solid var(--line);
+    background: transparent;
+    font-family: Georgia, serif;
+  }
+  & .numbers .done {
+    background: var(--ok-bg);
+    color: var(--ok-ink);
+    border-color: var(--ok-line);
+  }
+  & .numbers .miss {
+    background: var(--bad-bg);
+    color: var(--bad-ink);
+    border-color: var(--bad-line);
+  }
+  & .overlay .ink-area,
+  & .fragment {
+    background: transparent;
+  }
+  & .fragment {
+    mix-blend-mode: multiply;
+  }
+  & dialog {
+    border-radius: 3px;
+    border: 1px solid var(--line-strong);
+    border-top: 3px solid var(--green);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. 夜间 · 曜石暗房工作室（Obsidian Studio）
+      环境微光、毛玻璃侧栏、1px 玻璃高光倒角、机械键帽按钮、发光进度轨
+   -------------------------------------------------------------------------- */
+:root[data-palette='夜间'] {
+  --font-mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Consolas, monospace;
+  --paper-bg: #0b0d10;
+  --surface: #13161b;
+  --surface-raised: #1a1e25;
+  --surface-subtle: #1f242c;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --ink: #e8ecf2;
+  --muted: #929ca8;
+  --placeholder: #5f6875;
+  --green: #7ec2a1;
+  --green-hover: #96d2b5;
+  --mint: rgba(126, 194, 161, 0.13);
+  --mint-hover: rgba(126, 194, 161, 0.21);
+  --on-primary: #0b1611;
+  --shadow-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    0 8px 26px rgba(0, 0, 0, 0.5);
+  --shadow-dialog:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 28px 84px rgba(0, 0, 0, 0.72);
+
+  background-color: var(--paper-bg);
+  background-image:
+    radial-gradient(ellipse 75% 45% at 58% -8%, rgba(112, 182, 152, 0.11), transparent 62%),
+    radial-gradient(ellipse 45% 35% at 12% 85%, rgba(92, 128, 178, 0.06), transparent 60%);
+  background-attachment: fixed;
+
+  & .top {
+    background: rgba(15, 18, 23, 0.86);
+    backdrop-filter: blur(14px);
+    border-right: 1px solid var(--line);
+  }
+  & .top-inner nav button.active {
+    background: linear-gradient(90deg, rgba(126, 194, 161, 0.16), rgba(126, 194, 161, 0.04));
+    border: 1px solid rgba(126, 194, 161, 0.22);
+    box-shadow: inset 2px 0 0 var(--green);
+  }
+  & :is(.paper, .panel, .paper-list, dialog) {
+    box-shadow: var(--shadow-card);
+  }
+  & .paper-list {
+    background: rgba(19, 22, 27, 0.88);
+    border-color: var(--line);
+  }
+  & .paper-list .paper:hover {
+    background: rgba(255, 255, 255, 0.035);
+  }
+  & .tiles .paper {
+    background: linear-gradient(180deg, #171b21 0%, #12151a 100%);
+    border-color: var(--line);
+  }
+  & .tiles .paper:hover {
+    border-color: rgba(126, 194, 161, 0.42);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-1px);
+  }
+  & .primary {
+    background: linear-gradient(180deg, #8cccae 0%, #6eb392 100%);
+    color: var(--on-primary);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      0 0 0 1px rgba(126, 194, 161, 0.25),
+      0 4px 16px rgba(126, 194, 161, 0.18);
+  }
+  & .primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #9ed6bc 0%, #7ec2a1 100%);
+  }
+  & .btn {
+    background: linear-gradient(180deg, #21262f 0%, #181c23 100%);
+    border: 1px solid var(--line-strong);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+  & .btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, #282e38 0%, #1e232c 100%);
+    border-color: rgba(255, 255, 255, 0.24);
+    color: var(--ink);
+  }
+  & .segments {
+    background: #0e1116;
+    border: 1px solid var(--line);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  & .segments button.active {
+    background: #21262f;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 1px 3px rgba(0, 0, 0, 0.4);
+  }
+  & .track {
+    background: rgba(255, 255, 255, 0.08);
+    height: 4px;
+  }
+  & .track div {
+    background: linear-gradient(90deg, #5da181, #92d4b4);
+    box-shadow: 0 0 8px rgba(126, 194, 161, 0.45);
+  }
+  & :is(.value, .rate, .numbers button, .report b, [role='timer']) {
+    font-family: var(--font-mono);
+  }
+  & .numbers button {
+    background: linear-gradient(180deg, #1f242c 0%, #171a20 100%);
+    border: 1px solid var(--line);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  & .option {
+    background: rgba(255, 255, 255, 0.02);
+    border-color: var(--line);
+  }
+  & .option:hover:not(:disabled):not(.correct, .bad) {
+    background: rgba(126, 194, 161, 0.08);
+    border-color: rgba(126, 194, 161, 0.4);
+  }
+  & .option.selected:not(.correct, .bad) {
+    background: var(--mint);
+    border-color: var(--green);
+    box-shadow: 0 0 0 1px rgba(126, 194, 161, 0.25);
+  }
+  /* 降低夜间草稿纸眩光，同时保留足够浅灰明度确保默认黑/蓝/红钢笔清晰可读 */
+  & .ink-area:not([data-paper='']):not([data-paper='黄纸']) {
+    background-color: #c9cfd6;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  & .ink-area[data-paper='点阵'] {
+    background-image: radial-gradient(#99a3ae 0.9px, transparent 1px);
+  }
+  & .ink-area[data-paper='方格'] {
+    background-image:
+      linear-gradient(#aeb7c2 1px, transparent 1px),
+      linear-gradient(90deg, #aeb7c2 1px, transparent 1px);
+  }
+  & .workspace-banner {
+    background: rgba(25, 29, 36, 0.9);
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+  }
+  /* 暗房灯箱效果：不反相、不染色，仅柔和边框衬托清晰白底原卷 */
+  & .fragment {
+    border-radius: 6px;
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.14),
+      0 4px 16px rgba(0, 0, 0, 0.4);
+  }
+  & .overlay .ink-area {
+    border-radius: 6px;
+  }
+  & .read-tools {
+    background: rgba(11, 13, 16, 0.88);
+    backdrop-filter: blur(12px);
+  }
+  & dialog {
+    background: #14171d;
+    border-color: var(--line-strong);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. 极简黑白 · 瑞士海报 / 电子墨水野兽派（Swiss Brutalist / E-Ink）
+      0px 纯直角、1.5px 硬黑框、实心偏移硬阴影、反白激活、斜线错题纹、等宽序号
+   -------------------------------------------------------------------------- */
+:root[data-palette='极简黑白'] {
+  --font-mono: 'Cascadia Mono', 'SF Mono', 'JetBrains Mono', Consolas, monospace;
+  --paper-bg: #eeeeee;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-subtle: #e8e8e8;
+  --line: #222222;
+  --line-strong: #000000;
+  --ink: #0a0a0a;
+  --muted: #4a4a4a;
+  --placeholder: #707070;
+  --mint: #eaeaea;
+  --mint-hover: #dcdcdc;
+  --green: #000000;
+  --green-hover: #222222;
+  --on-primary: #ffffff;
+  --focus: #000000;
+  --ok-bg: #ffffff;
+  --ok-ink: #000000;
+  --ok-line: #000000;
+  --danger: #000000;
+  --danger-hover: #2b2b2b;
+  --bad-bg: #f4f4f4;
+  --bad-ink: #000000;
+  --bad-line: #000000;
+  --warn-bg: #f5f5f5;
+  --warn-ink: #111111;
+  --warn-line: #333333;
+  --toast-bg: #000000;
+  --toast-ink: #ffffff;
+  --backdrop: rgba(0, 0, 0, 0.55);
+  --radius-sm: 0px;
+  --radius: 0px;
+  --radius-lg: 0px;
+  --shadow-card: none;
+  --shadow-hover: none;
+  --shadow-dialog: 7px 7px 0 #000000;
+
+  /* 电子墨水工程网格点阵背景 */
+  min-height: 100%;
+  background-color: var(--paper-bg);
+  background-image: radial-gradient(rgba(0, 0, 0, 0.13) 0.75px, transparent 0.75px);
+  background-size: 20px 20px;
+  background-attachment: fixed;
+
   &
     :is(
       .modal,
       .btn,
+      .primary,
+      .soft,
       .chip,
       .paper,
       .paper-list,
-      .soft,
-      button,
       .panel,
       .segments,
+      .segments button,
       .tile,
       .result,
+      .option,
       .option b,
       .theme-list button,
       .top-inner .actions button,
       .top-inner nav button,
+      .directory-links button,
+      .numbers button,
       input,
       textarea,
       select,
@@ -173,242 +687,662 @@
       .empty,
       .asset,
       .drop-zone,
-      .segments button
-    ) {
-    border-radius: var(--radius);
-  }
-  &
-    :is(
-      .brand,
-      .link,
-      .icon-btn,
-      .heading,
-      .stem,
-      .top nav button,
-      .paper-title,
-      .paper-top h3,
-      .paper-name small,
-      .read-line b,
-      .segments button,
-      .sort-row button,
-      .value,
-      .drop-zone strong,
-      .import-links a,
-      .import-links button,
-      .directory-links button,
-      .review-index button,
-      .reveal
-    ) {
-    color: var(--ink);
-  }
-  & :is(.pending-text, .muted, .paper-subject, .paper-top small) {
-    color: var(--muted);
-  }
-  & :is(.warning, .batch-remove, .clear-entry .batch-remove, .read-line.miss, .read-line.miss b) {
-    color: var(--danger);
-  }
-  &
-    :is(
-      .top nav button:hover,
-      .btn:hover,
-      .paper:hover,
-      .soft:hover,
-      .asset:hover,
-      .directory-links button:hover,
-      .segments button:hover,
-      .drop-zone.dragging,
-      .review-index button:hover,
-      .option:hover:not(:disabled),
-      .option.selected,
-      .option.correct,
-      .numbers .filled
-    ) {
-    color: var(--green);
-    background: var(--mint);
-    border-color: var(--green);
-  }
-  &
-    :is(
-      .primary,
-      .primary:hover:not(:disabled),
-      .numbers .done,
-      .option.selected b,
-      .option.correct b,
-      .segments button.active,
-      .review-index button.active,
-      .track > div,
-      .toast
-    ) {
-    color: var(--surface);
-    background: var(--green);
-    border-color: var(--green);
-    box-shadow: none;
-  }
-  & :is(.option.bad, .result.bad, .numbers .miss, .delete-summary, .warning-list, .numbers .pending) {
-    color: var(--danger);
-    background: var(--bad-bg);
-    border-color: var(--danger);
-  }
-  & :is(.primary.danger, .primary.danger:hover:not(:disabled), .option.bad b) {
-    background: var(--danger);
-    color: var(--surface);
-  }
-  & .review-index .paperlink.active small {
-    color: inherit;
-  }
-  & .primary:hover:not(:disabled) {
-    opacity: 0.87;
-  }
-  & .link:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
-  }
-  & :is(input, textarea)::placeholder {
-    color: var(--muted);
-  }
-  & .brand img {
-    filter: grayscale(1);
-  }
-}
-:root[data-palette='极简黑白'] {
-  &
-    :is(
-      .top,
-      .toast,
-      .paper,
-      .asset,
-      .btn,
-      .link,
-      .notice,
-      .summary,
-      .report,
-      .chip,
-      .warning,
-      .numbers,
-      .drop-zone,
-      .review-index,
-      .segments,
-      .result,
-      .option,
-      .read-line,
-      .batch-row,
-      .import-controls,
-      .directory-links,
-      .subject-tag,
-      .tile,
       .track,
-      .search,
-      .icon-btn,
-      .soft,
-      .primary
+      .track div,
+      dialog,
+      .toast,
+      .notice,
+      .local,
+      .report,
+      .review
     ) {
-    filter: grayscale(1);
-    box-shadow: none;
+    border-radius: 0px;
+  }
+
+  & :is(h1, h2, h3, .brand) {
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+  & h1 {
+    border-bottom: 2.5px solid #000000;
+    padding-bottom: 8px;
+    text-transform: uppercase;
+  }
+  & :is(.value, .rate, .report b, .numbers button, .chip, .micro, [role='timer'], h1 small) {
+    font-family: var(--font-mono);
+    letter-spacing: -0.01em;
+  }
+  & .top {
+    background: #ffffff;
+    border-right: 2px solid #000000;
   }
   & .top .brand img {
-    filter: grayscale(1) contrast(2);
+    filter: grayscale(1) contrast(2.2);
+  }
+  /* 反白实心激活导航！ */
+  & .top-inner nav button.active {
+    background: #000000;
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: none;
+  }
+  & .top-inner nav button:not(.active):hover {
+    background: #e5e5e5;
+    color: #000000;
+    box-shadow: inset 3px 0 0 #000000;
+  }
+  & .directory-links button[aria-pressed='true'] {
+    background: #000000;
+    color: #ffffff;
+    box-shadow: none;
+  }
+  & .directory-links button[aria-pressed='true'] small {
+    color: #d4d4d4;
+  }
+
+  /* 硬框 + 实心偏移硬阴影（震撼的核心！） */
+  & :is(.paper-list, .tiles .paper, .panel, .empty) {
+    background: #ffffff;
+    border: 1.5px solid #000000;
+    box-shadow: 4px 4px 0 #000000;
+  }
+  & .tiles .paper {
+    transition:
+      transform 0.1s,
+      box-shadow 0.1s;
+  }
+  & .tiles .paper:hover {
+    transform: translate(-1.5px, -1.5px);
+    box-shadow: 6px 6px 0 #000000;
   }
   & .paper-list .paper {
+    border: 0;
+    box-shadow: none;
+    padding-block: 11px;
+  }
+  & .paper-list .paper:hover {
+    background: #f0f0f0;
+  }
+  & .paper-list .paper + .paper,
+  & .sort-row + .paper {
+    border-top: 1px solid #000000;
+  }
+  & .sort-row {
+    background: #000000;
+    color: #ffffff;
+  }
+  & .sort-row button,
+  & .sort-row > span,
+  & .sort-row button[aria-pressed='true'] {
+    color: #ffffff;
+    font-family: var(--font-mono);
+  }
+  & .rate {
+    color: #000000;
+    font-weight: 700;
+  }
+
+  /* 机械按压按钮！ */
+  & .primary {
+    background: #000000;
+    color: #ffffff;
+    border: 1.5px solid #000000;
+    box-shadow: 2px 2px 0 #666666;
+    font-weight: 700;
+  }
+  & .primary:hover:not(:disabled) {
+    background: #ffffff;
+    color: #000000;
+    box-shadow: 3px 3px 0 #000000;
+  }
+  & .btn,
+  & .soft {
+    background: #ffffff;
+    color: #000000;
+    border: 1.5px solid #000000;
+    box-shadow: 2px 2px 0 #000000;
+    font-weight: 600;
+  }
+  & .btn:hover:not(:disabled),
+  & .soft:hover:not(:disabled) {
+    background: #000000;
+    color: #ffffff;
+    box-shadow: 2px 2px 0 #000000;
+  }
+  & :is(.primary, .btn, .soft):active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 #000000;
+  }
+  & input:not([type='checkbox']):not([type='file']),
+  & select,
+  & textarea {
+    border: 1.5px solid #000000;
+    box-shadow: none;
+    background: #ffffff;
+  }
+  & .segments {
+    border: 1.5px solid #000000;
+    background: #ffffff;
+    padding: 0;
+    gap: 0;
+  }
+  & .segments button {
+    border-right: 1px solid #000000;
+  }
+  & .segments button:last-child {
+    border-right: 0;
+  }
+  & .segments button.active {
+    background: #000000;
+    color: #ffffff;
+    box-shadow: none;
+    font-weight: 700;
+  }
+  & .tile {
+    background: #000000;
+    color: #ffffff;
+    border: 1.5px solid #000000;
+  }
+  & .track {
+    height: 6px;
+    background: #ffffff;
+    border: 1px solid #000000;
+  }
+  & .track div {
+    background: #000000;
+  }
+  & .chip {
+    background: #000000;
+    color: #ffffff;
+    border: 1px solid #000000;
+    font-weight: 700;
+  }
+
+  /* 印刷线型与斜线底纹状态编码 */
+  & .option {
+    border: 1.5px solid #000000;
     padding-block: 10px;
+    background: #ffffff;
   }
-  & .reading-list article {
-    padding-block: 16px;
+  & .option b {
+    border: 1.5px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    font-family: var(--font-mono);
+    font-weight: 700;
   }
-  & .drop-zone {
-    border-color: #888;
+  & :is(.option:hover:not(:disabled), .option.selected):not(.correct, .bad) {
+    background: #000000;
+    color: #ffffff;
   }
-  & .top-inner nav button.active {
-    box-shadow: inset 3px 0 black;
+  & :is(.option:hover:not(:disabled), .option.selected):not(.correct, .bad) b {
+    background: #ffffff;
+    color: #000000;
+  }
+  & .option.correct {
+    border: 2.5px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    font-weight: 700;
+    box-shadow: inset 5px 0 0 #000000;
+  }
+  & .option.correct b {
+    background: #000000;
+    color: #ffffff;
   }
   & :is(.option.bad, .result.bad, .numbers .miss) {
-    border: 1px dashed #111;
+    border: 1.5px dashed #000000;
+    background-color: #f4f4f4;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 4px,
+      rgba(0, 0, 0, 0.065) 4px,
+      rgba(0, 0, 0, 0.065) 5.5px
+    );
+    color: #000000;
+  }
+  & .option.bad b {
+    background: #000000;
+    color: #ffffff;
+  }
+  & .ink-area:not([data-paper='']):not([data-paper='黄纸']) {
+    border: 1.5px solid #000000;
+    border-radius: 0;
+  }
+  & .workspace-banner {
+    border-radius: 0;
+    border: 1.5px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    box-shadow: 3px 3px 0 #000000;
   }
   & :is(.warning, .read-line.miss) {
     text-decoration: underline dotted;
     text-underline-offset: 4px;
+    color: #000000;
   }
-  & .option.correct {
-    border: 2px solid #000;
-  }
-  & .numbers .pending {
-    border: 1px dotted #333;
+  & .numbers button {
+    border: 1px solid #000000;
+    background: #ffffff;
+    color: #000000;
+    font-weight: 600;
   }
   & .numbers .filled {
-    border: 1px solid #000;
+    background: #dcdcdc;
+    color: #000000;
+    border: 1.5px solid #000000;
+    box-shadow: none;
   }
-  & .option {
-    padding-block: 10px;
+  & .numbers .done {
+    background: #000000;
+    color: #ffffff;
   }
-  & .options {
-    gap: 7px;
+  & .numbers .pending {
+    border: 1.5px dotted #000000;
+    background: #f5f5f5;
+  }
+  & .numbers .current {
+    outline: 2.5px solid #000000;
+    outline-offset: 2px;
+  }
+  & .flagged:after {
+    border-radius: 0;
+    background: #000000;
+    width: 6px;
+    height: 6px;
+  }
+  & .fragment {
+    border: 1.5px solid #000000;
+    border-radius: 0;
+  }
+  & dialog {
+    border: 2px solid #000000;
+    box-shadow: 7px 7px 0 #000000;
+    background: #ffffff;
+  }
+  & .toast {
+    border: 2px solid #ffffff;
+    box-shadow: 4px 4px 0 #000000;
+    font-family: var(--font-mono);
+  }
+  & .reading-list article + article {
+    border-top: 1.5px solid #000000;
+  }
+  & .notice,
+  & .local,
+  & .report,
+  & .result,
+  & .review {
+    border: 1.5px solid #000000;
+  }
+  & .link.on {
+    color: #000000;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   5. 黄纸护眼 · 复古高定印刷真题考卷（Authentic Examination Sheet）
+      装订密封线文字、双红眉线、纸纤维颗粒、叠纸厚度、全宋体、涂卡风答题卡、PDF 融纸
+   -------------------------------------------------------------------------- */
 :root[data-palette='黄纸护眼'] {
+  --font-serif: Georgia, 'Noto Serif CJK SC', 'Songti SC', 'SimSun', 'STSong', serif;
+  --paper-bg: #dfd6bc;
+  --surface: #f6eed7;
+  --surface-raised: #fbf6e6;
+  --surface-subtle: #eae0c4;
+  --line: #cfc19e;
+  --line-strong: #b4a27b;
+  --ink: #2a2217;
+  --muted: #66573f;
+  --placeholder: #8e7e60;
+  --mint: #ecdec0;
+  --mint-hover: #e0cfa8;
+  --green: #7e3320;
+  --green-hover: #622616;
+  --on-primary: #fcf5e6;
+  --focus: #9d452c;
+  --ok-bg: #e2e9d1;
+  --ok-ink: #28573a;
+  --ok-line: #7a9972;
+  --danger: #9e2d22;
+  --danger-hover: #802118;
+  --bad-bg: #f1dcd0;
+  --bad-ink: #8f281e;
+  --bad-line: #c47462;
+  --warn-bg: #ede0bb;
+  --warn-ink: #7a4d19;
+  --warn-line: #bfa068;
+  --toast-bg: #3b2a19;
+  --toast-ink: #f8f0dc;
+  --backdrop: rgba(46, 34, 16, 0.44);
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-lg: 3px;
+  --shadow-card: 0 1px 0 #e6dab9, 0 2px 6px rgba(58, 42, 18, 0.06);
+  --shadow-hover: 0 2px 0 #dfd1ac, 0 6px 16px rgba(58, 42, 18, 0.1);
+  --shadow-dialog: 0 2px 0 #dfd1ac, 0 22px 58px rgba(46, 32, 12, 0.3);
+
+  min-height: 100%;
+  background-color: var(--paper-bg);
+  background-image:
+    radial-gradient(rgba(96, 70, 32, 0.04) 0.6px, transparent 0.85px),
+    linear-gradient(180deg, rgba(255, 248, 224, 0.25), rgba(188, 170, 128, 0.16));
+  background-size:
+    6px 6px,
+    auto;
+  background-attachment: fixed;
+
   & .brand img {
-    filter: sepia(1);
+    filter: sepia(0.9) saturate(0.95);
   }
+  & :is(h1, h2, h3, .brand, .paper-title, .directory-links button, .top-inner nav button) {
+    font-family: var(--font-serif);
+  }
+  & h1 {
+    letter-spacing: 0.04em;
+    padding-bottom: 9px;
+    border-bottom: 3px double rgba(126, 51, 32, 0.45);
+  }
+
+  /* 侧栏：牛皮试卷档案袋质感 */
+  & .top {
+    background: #eae0c4;
+    border-right: 1px solid var(--line-strong);
+    border-top: 3px solid rgba(126, 51, 32, 0.72);
+    box-shadow: inset -1px 0 0 rgba(255, 248, 228, 0.45);
+  }
+  & .top-inner nav button.active {
+    background: #e2d5b4;
+    color: var(--green);
+    font-weight: 650;
+    box-shadow: inset 3.5px 0 0 var(--green);
+  }
+  & .top-inner nav button:not(.active):hover {
+    background: rgba(126, 51, 32, 0.07);
+    color: var(--ink);
+  }
+
+  /* 题库目录册与卡片 */
+  & .paper-list {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-top: 3px double rgba(126, 51, 32, 0.52);
+    box-shadow:
+      0 2px 0 #ebe1c5,
+      0 4px 0 #cfc19e,
+      0 10px 22px rgba(60, 44, 18, 0.07);
+  }
+  & .paper-list .paper:hover {
+    background: #eee4ca;
+  }
+  & .paper-list .paper + .paper,
+  & .sort-row + .paper {
+    border-top: 1px dashed #bfb08d;
+  }
+  & .sort-row {
+    background: #ece2c6;
+    border-bottom: 1.5px solid var(--line-strong);
+    font-family: var(--font-serif);
+    color: var(--green);
+  }
+  & .tiles .paper {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-top: 3px double rgba(126, 51, 32, 0.5);
+    box-shadow:
+      0 2px 0 #e5d9b8,
+      0 6px 14px rgba(60, 44, 18, 0.07);
+  }
+  & .tile {
+    border: 1px solid rgba(126, 51, 32, 0.38);
+    background: #efe4c8;
+    color: var(--green);
+  }
+  & .track {
+    height: 3px;
+    border-radius: 0;
+    background: #dfd3b4;
+  }
+  & .track div {
+    border-radius: 0;
+    background: var(--green);
+  }
+
+  /* 考卷主体：装订双红线 + 密封线竖排字 + 顶部双红眉线 + 叠纸厚度 */
   & :is(.study > article.panel, .panel.reading-list) {
-    --edge: clamp(10px, 2vw, 25px);
-    --rule: rgba(160, 76, 42, 0.27);
+    --edge: clamp(14px, 2.2vw, 28px);
+    --rule: rgba(148, 52, 34, 0.36);
+    position: relative;
     background-color: var(--surface);
     background-image:
       linear-gradient(
         to right,
         transparent var(--edge),
         var(--rule) var(--edge) calc(var(--edge) + 1px),
-        transparent calc(var(--edge) + 1px) calc(var(--edge) + 3px),
-        var(--rule) calc(var(--edge) + 3px) calc(var(--edge) + 4px),
-        transparent calc(var(--edge) + 4px)
+        transparent calc(var(--edge) + 1px) calc(var(--edge) + 3.5px),
+        var(--rule) calc(var(--edge) + 3.5px) calc(var(--edge) + 4.5px),
+        transparent calc(var(--edge) + 4.5px)
       ),
-      radial-gradient(#86571a0d 0.6px, transparent 0.85px), linear-gradient(100deg, #f1d78d22, #ffffeb26);
+      radial-gradient(rgba(96, 68, 28, 0.05) 0.55px, transparent 0.85px),
+      linear-gradient(108deg, rgba(220, 198, 142, 0.16), rgba(255, 250, 232, 0.22));
     background-size:
       auto,
-      5px 6px,
+      6px 6px,
       auto;
-    padding-inline: calc(var(--edge) * 2 + 8px) calc(var(--edge) + 8px);
-    border-radius: 3px;
+    padding-inline: calc(var(--edge) * 2 + 12px) calc(var(--edge) + 12px);
+    border: 1px solid var(--line-strong);
+    border-top: 3px double rgba(148, 52, 34, 0.58);
+    border-radius: 2px;
     box-shadow:
-      0 2px 0 #f7e9bf,
-      0 3px 0 var(--line),
-      0 8px 21px #6842160e;
+      0 2px 0 #ebe0c2,
+      0 3px 0 #cbba94,
+      0 5px 0 #ece2c6,
+      0 6px 0 #c6b58f,
+      0 14px 32px rgba(60, 44, 18, 0.11);
   }
   & :is(.study, .reading-list) :is(.stem, .read-line, .option, .pre) {
-    font-family: Georgia, 'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif;
-    line-height: 1.95;
+    font-family: var(--font-serif);
+    line-height: 1.92;
     font-size: 16px;
   }
   & :is(.study, .reading-list) .stem {
     font-size: 18px;
     font-weight: 500;
   }
+  & .source-stem small {
+    font-family: var(--font-serif);
+    color: var(--muted);
+    letter-spacing: 0.03em;
+  }
   & .reading-list article + article {
-    border-top: 1px dashed #b89d70;
+    border-top: 1px dashed #b9aa86;
   }
   & .reading-list .read-options {
     background: transparent;
   }
   & .options {
-    gap: 4px;
+    gap: 5px;
   }
   & .option:not(.correct, .selected, .bad, :hover) {
     background: transparent;
     border-color: transparent;
   }
   & .option {
-    padding: 9px 12px;
+    padding: 8px 12px;
   }
   & .option b {
     border-radius: 50%;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+    font-family: Georgia, serif;
+    font-size: 13px;
+  }
+  & .option.selected:not(.correct, .bad) {
+    border-color: var(--green);
+    background: rgba(232, 218, 182, 0.55);
+  }
+  & .option.correct {
+    background: var(--ok-bg);
+    color: var(--ok-ink);
+    border-color: var(--ok-line);
+  }
+  & .option.correct b {
+    background: var(--ok-ink);
+    color: var(--surface);
+    border-color: var(--ok-ink);
+  }
+  & .option.bad {
+    border-style: dashed;
+    background: var(--bad-bg);
+    border-color: var(--bad-line);
+  }
+  & .option.bad b {
+    background: var(--danger);
+    color: #fff;
+    border-color: var(--danger);
   }
   & .study .chip,
   & .reading-list .chip {
-    border: 1px solid var(--line);
+    border: 1px solid rgba(126, 51, 32, 0.45);
     background: transparent;
-    border-radius: 3px;
+    color: var(--green);
+    border-radius: 2px;
+    font-family: var(--font-serif);
+    font-weight: 600;
   }
   & .result {
-    border-left: 3px solid var(--green);
+    border: 1px solid var(--line-strong);
+    border-left: 3.5px solid var(--green);
     border-radius: 2px;
+    background: #efe5ca;
+  }
+
+  /* 高考涂卡风答题卡 */
+  & .numbers button {
+    font-family: Georgia, serif;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    background: var(--surface-raised);
+  }
+  & .numbers .filled {
+    background: #463a2a;
+    color: #fbf4e2;
+    border-color: #2f261a;
+    box-shadow: none;
+  }
+  & .numbers .current {
+    outline: 2px solid var(--green);
+    outline-offset: 1px;
+  }
+  & .numbers .done {
+    background: var(--ok-bg);
+    color: var(--ok-ink);
+    border-color: var(--ok-line);
+  }
+  & .numbers .miss {
+    background: var(--bad-bg);
+    color: var(--bad-ink);
+    border-color: var(--bad-line);
+    border-style: dashed;
+  }
+  & .flagged:after {
+    background: var(--danger);
+  }
+
+  /* 按钮与弹窗衔接 */
+  & .primary {
+    background: var(--green);
+    color: var(--on-primary);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.18);
+    font-family: var(--font-serif);
+    letter-spacing: 0.04em;
+  }
+  & .btn,
+  & .soft {
+    border-color: var(--line-strong);
+    background: var(--surface-raised);
+    color: var(--ink);
+  }
+  & .btn:hover:not(:disabled),
+  & .soft:hover:not(:disabled) {
+    background: var(--mint);
+    border-color: var(--green);
+    color: var(--green);
+  }
+  & .segments {
+    background: #e6dac0;
+    border: 1px solid var(--line-strong);
+  }
+  & .segments button.active {
+    background: var(--surface-raised);
+    color: var(--green);
+    box-shadow: none;
+    border: 1px solid rgba(126, 51, 32, 0.35);
+  }
+  & .read-tools {
+    background: rgba(223, 214, 188, 0.92);
+    backdrop-filter: blur(8px);
+  }
+  & dialog {
+    border: 1px solid var(--line-strong);
+    border-top: 3px double rgba(148, 52, 34, 0.65);
+    background: var(--surface);
+  }
+
+  /* PDF 原卷切片无缝融进麦黄考卷纸纹！ */
+  & .overlay .ink-area,
+  & .fragment {
+    background: transparent;
+  }
+  & .fragment {
+    mix-blend-mode: multiply;
+  }
+  /* 草稿纸画布同步换为温润淡麦黄考卷纸底 */
+  & .ink-area:not([data-paper='']):not([data-paper='黄纸']) {
+    background-color: #f8f1dd;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+  }
+  & .ink-area[data-paper='点阵'] {
+    background-image: radial-gradient(#c6b793 0.9px, transparent 1px);
+  }
+  & .ink-area[data-paper='方格'] {
+    background-image:
+      linear-gradient(#ded2b2 1px, transparent 1px),
+      linear-gradient(90deg, #ded2b2 1px, transparent 1px);
+  }
+  & .workspace-banner {
+    border-radius: 2px;
+    border: 1px solid var(--line-strong);
+    border-left: 3px solid var(--green);
+    background: var(--surface);
+    color: var(--ink);
+  }
+}
+
+/* 宽屏时在黄纸考卷左侧装订区显示淡朱红竖排「密封线」字样（绝不拦截交互） */
+@media (min-width: 720px) {
+  :root[data-palette='黄纸护眼'] :is(.study > article.panel, .panel.reading-list)::before {
+    content: '密　封　线　内　请　勿　答　题';
+    position: absolute;
+    left: 2px;
+    top: 32px;
+    writing-mode: vertical-rl;
+    font-family: 'Noto Serif CJK SC', 'Songti SC', 'SimSun', serif;
+    font-size: 11px;
+    letter-spacing: 0.32em;
+    color: rgba(148, 52, 34, 0.42);
+    pointer-events: none;
+    user-select: none;
+    max-height: calc(100% - 64px);
+    overflow: hidden;
+  }
+  :root[data-palette='黄纸护眼'] :is(.study > article.panel, .panel.reading-list) {
+    --edge: clamp(22px, 2.8vw, 34px);
   }
 }
