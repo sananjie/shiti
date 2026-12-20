@@ -100,6 +100,14 @@ test('截图卷优先分配原题号，提示未能拆分的选项，跳过 PDF 
     [2, 1],
   )
   assert.match(importRisks(s).join(' '), /选项粘连/)
+  const old = s.questions[1]
+  const edited = correct(s.paper, s.questions, {
+    original: old,
+    question: { ...old, stem: old.stem + '。' },
+  })
+  assert.equal(edited.question.note, old.note)
+  assert.ok(!edited.question.reviewed)
+  assert.match(importRisks({ ...s, questions: edited.questions }).join(' '), /选项粘连/)
   const docs = await readSources(
     [{ path: '扫描卷.pdf', open: async () => new File(['no text layer'], '扫描卷.pdf') }],
     undefined,

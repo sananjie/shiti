@@ -36,6 +36,9 @@ const batch = computed(() => list.value.slice(start.value, start.value + 10))
 const rows = ref<Proposal[]>([]),
   warnings = ref<string[]>([])
 const picked = computed(() => rows.value.filter((r) => r.selected))
+const regular = computed(() => rows.value.filter((r) => !r.caution))
+const hasCautions = computed(() => regular.value.length < rows.value.length)
+const allPicked = computed(() => picked.value.length > 0 && regular.value.every((r) => r.selected))
 const prompt = computed(() => promptFor(batch.value, explain.value))
 const promptArea = ref<HTMLTextAreaElement>()
 function reset() {
@@ -48,8 +51,11 @@ function previewKey(entries: Proposal[]) {
   rows.value = entries
 }
 function toggleAll() {
-  const all = picked.value.length === rows.value.length
-  for (const row of rows.value) row.selected = !all
+  if (allPicked.value) {
+    for (const row of rows.value) row.selected = false
+  } else {
+    for (const row of regular.value) row.selected = true
+  }
 }
 watch(bulk, () => {
   if (byFile.value) reset()
@@ -59,10 +65,10 @@ watch([pid, method, explain, () => paper.value?.id], () => {
   text.value = ''
   reset()
 })
-watch(start, () => {
+function changeBatch() {
   text.value = ''
   reset()
-})
+}
 async function copy() {
   try {
     await navigator.clipboard.writeText(prompt.value)
@@ -88,13 +94,18 @@ function preview() {
 async function save() {
   busy.value = true
   try {
-    const n = picked.value.length
-    await accept(rows.value, ai.value)
+    const selected = picked.value
+    const preview = rows.value
+    await accept(selected, ai.value)
     fileVersion.value++
-    emit('updated', '已补充 ' + n + ' 道题的' + label.value)
-    reset()
-    text.value = ''
-    start.value = 0
+    emit('updated', '已补充 ' + selected.length + ' 道题的' + label.value)
+    if (rows.value === preview) {
+      start.value = 0
+      if (ai.value && selected.length < preview.length) {
+        rows.value = preview.filter((r) => !r.selected)
+        feedback.value = '已保存勾选项，剩余 ' + rows.value.length + ' 条可继续核对。'
+      } else changeBatch()
+    }
   } catch (e) {
     feedback.value = String(e)
   } finally {
@@ -202,7 +213,7 @@ async function readFile(e: Event) {
               }}每批最多 10 题。请自行粘贴到允许分享题目的 AI 工具中，网页不会自动发送。
             </p>
             <div class="split">
-              <select aria-label="题目批次" v-model="start">
+              <select aria-label="题目批次" v-model="start" @change="changeBatch">
                 <option v-for="n in Math.ceil(list.length / 10)" :key="n" :value="(n - 1) * 10">
                   第 {{ n }} 批 · {{ Math.min(10, list.length - (n - 1) * 10) }} 题
                 </option>
@@ -246,24 +257,39 @@ async function readFile(e: Event) {
         <p role="status" v-if="feedback" class="notice">{{ feedback }}</p>
         <p class="warning" v-for="w in warnings" :key="w">{{ w }}</p>
         <template v-if="rows.length">
-          <div v-if="byFile" class="split wrap">
-            <h3>请核对后勾选 · {{ picked.length }} / {{ rows.length }}</h3>
-            <button class="link" :disabled="busy" @click="toggleAll">
-              {{ picked.length === rows.length ? '取消全选' : '全选匹配项' }}
+          <div v-if="byFile || ai" class="split wrap">
+            <h3>已选 {{ picked.length }} / {{ rows.length }} 条</h3>
+            <button
+              class="soft"
+              :disabled="busy || (!regular.length && !picked.length)"
+              @click="toggleAll"
+            >
+              {{ allPicked ? '取消全选' : hasCautions ? '全选无提示项' : '全选匹配项' }}
+            </button>
+            <button v-if="ai" class="primary" :disabled="!picked.length || busy" @click="save">
+              确认无误，保存 {{ picked.length }} 条{{ label }}
             </button>
           </div>
           <h3 v-else>匹配到 {{ rows.length }} 条 · 请核对后勾选</h3>
+          <small v-if="hasCautions" class="warning">
+            {{ rows.length - regular.length }} 条有疑问，请逐条核对后手动勾选。全选会跳过这些结果。
+          </small>
           <article class="review" v-for="r in rows" :key="r.q.id">
             <p v-if="r.caution" class="warning">{{ r.caution }}</p>
             <label
-              ><input type="checkbox" v-model="r.selected" /> 第 {{ r.q.no }} 题 ·
+              ><input type="checkbox" v-model="r.selected" :disabled="busy" /> 第 {{ r.q.no }} 题 ·
               {{ explain ? '已有' : ai ? 'AI 参考' : '录入' }}答案 {{ r.answer }}</label
             >
             <p class="pre">{{ r.q.stem }}</p>
             <p v-for="(o, i) in r.q.options" :key="i">{{ labels(r.q)[i] }}. {{ o }}</p>
             <p v-if="r.explanation" class="pre">{{ r.explanation }}</p>
           </article>
-          <button class="primary" :disabled="!picked.length || busy" @click="save">
+          <button
+            v-if="!ai || rows.length > 1"
+            class="primary"
+            :disabled="!picked.length || busy"
+            @click="save"
+          >
             确认无误，保存 {{ picked.length }} 条{{ label }}
           </button>
         </template>

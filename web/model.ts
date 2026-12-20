@@ -285,10 +285,12 @@ export function matchReplies(data: unknown[], list: Question[], ai: boolean, exp
   const rows: Proposal[] = []
   const warnings: string[] = []
   const seen = new Set<string>()
+  const occurrences = new Map<string, number>()
   const byId = new Map(list.map((q) => [q.id, q]))
   for (const [i, item] of data.entries()) {
     const d = item as Record<string, unknown> | null
     const q = typeof d?.id === 'string' ? byId.get(d.id) : undefined
+    if (q && ai) occurrences.set(q.id, (occurrences.get(q.id) || 0) + 1)
     const key = q && typeof d?.answer === 'string' ? normalize(q, d.answer) : ''
     const explanation = typeof d?.explanation === 'string' ? d.explanation.trim() : ''
     if (!q || seen.has(q.id)) {
@@ -313,20 +315,27 @@ export function matchReplies(data: unknown[], list: Question[], ai: boolean, exp
       continue
     }
     seen.add(q.id)
+    const doubts =
+      /(?:已有答案|参考答案|原答案|题目)[^。\n]{0,16}(?:值得纠正|存在疑点|有误|存在错误|不严谨|可能错误|存在争议)/.test(
+        explanation,
+      )
+    const reason = typeof d?.reason === 'string' ? d.reason.trim() : ''
     rows.push({
       q,
       answer: explain ? q.answer : key,
       explanation: !explain && q.explanation ? '' : explanation,
       selected: !ai,
       explainOnly: explain,
-      caution:
-        ai &&
-        /(?:已有答案|参考答案|原答案|题目)[^。\n]{0,16}(?:值得纠正|存在疑点|有误|存在错误|不严谨|可能错误|存在争议)/.test(
-          explanation,
-        )
-          ? '这条解析对题目或参考答案提出了疑问，请对照选项核实。'
-          : undefined,
+      caution: ai
+        ? reason || (doubts ? '这条解析对题目或参考答案提出了疑问，请对照选项核实。' : undefined)
+        : undefined,
     })
+  }
+  if (ai) {
+    for (const row of rows) {
+      const duplicate = occurrences.get(row.q.id)! > 1 ? '同一题返回多次，请核对采用的结果' : ''
+      row.caution = [duplicate, row.q.note, row.caution].filter(Boolean).join(' · ') || undefined
+    }
   }
   return { rows, warnings }
 }

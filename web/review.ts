@@ -93,17 +93,13 @@ export function correct(paper: Paper, qs: Question[], edit: Correction) {
     explanation: d.explanation.trim(),
   }
   q.note = currentNote(q)
-  // A scan flag belongs to the original text. Merely adding an explanation should not clear it.
-  if (
-    original?.note &&
-    (q.kind !== original.kind ||
-      q.stem !== original.stem ||
-      JSON.stringify(q.options) !== JSON.stringify(original.options))
-  ) {
-    q.note = q.note
-      .replace(/可能有合并选项|题干疑似乱码|选项疑似乱码|未标明题型，已推断为[^，]+，请核对/g, '')
-      .replace(/，{2,}/g, '，')
-      .replace(/^，|，$/g, '')
+  // Clear only flags for the fields that changed. Explicit review can still clear all flags.
+  if (original?.note && q.note) {
+    if (q.stem !== original.stem) q.note = q.note.replace(/题干疑似乱码/g, '')
+    if (JSON.stringify(q.options) !== JSON.stringify(original.options))
+      q.note = q.note.replace(/可能有合并选项|选项疑似乱码/g, '')
+    if (q.kind !== original.kind) q.note = q.note.replace(/未标明题型，已推断为[^，]+，请核对/g, '')
+    q.note = q.note.replace(/，{2,}/g, '，').replace(/^，|，$/g, '')
   }
   if (!q.note && (original?.note || block)) q.reviewed = true
   q.answer = normalize(q, d.answer)

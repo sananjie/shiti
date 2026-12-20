@@ -195,8 +195,23 @@ test(
     await click('选择文件夹')
     await click('浏览电脑上的文件夹')
     await until(() => find('确认导入 2 题'))
+    assert.deepEqual(
+      all('.source-files > div').map((el) => el.textContent),
+      ['本地/甲/1.TXT', '本地/乙/2.txt'],
+    )
+    assert.match($('.import-destination strong').textContent, /未命名一/)
     $('.batch-row input').click()
     await tick()
+    await click('用文件夹名「本地」作科目')
+    assert.deepEqual(
+      all('.subject-tag').map((el) => el.textContent),
+      ['未命名一', '本地'],
+    )
+    const category = $('[aria-label="批量指定科目"]')
+    category.value = ''
+    category.dispatchEvent(new window.Event('input', { bubbles: true }))
+    await tick()
+    assert.match($('.import-destination strong').textContent, /未命名一/)
     $('dialog .close').click()
     await tick()
     assert.ok($('.leave-import'))
@@ -260,6 +275,7 @@ test(
       picker.dispatchEvent(new window.Event('change', { bubbles: true }))
       await until(() => $('.pdf-step'))
       assert.match($('.pdf-step').textContent, /检测到 1 份 PDF/)
+      assert.match($('.pdf-step .source-files').textContent, /期末.PDF.*测验.txt/)
       assert.equal($('.pdf-step :checked').value, 'cut')
       await click('取消，重新选择')
       assert.equal(await db.papers.count(), prior + 4)

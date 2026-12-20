@@ -44,7 +44,14 @@ const meta = document.querySelector('meta[name=shiti-folder]')
 const local = meta?.getAttribute('content')
 const mixed = meta?.hasAttribute('data-mixed')
 const progress = ref('')
-const sourceCount = ref(0)
+// Keep directory names in the preview only. A paper retains just the original file name.
+const sourcePaths = shallowRef<string[]>([])
+const rootFolder = computed(() => {
+  const [first] = sourcePaths.value
+  if (!first?.includes('/')) return ''
+  const root = first.split('/')[0]
+  return sourcePaths.value.every((path) => path.startsWith(root + '/')) ? root : ''
+})
 const showingWarnings = computed(() => report.value.filter((s) => s.warnings?.length && !isDuplicate(s)))
 const csvTemplate = 'data:text/csv;charset=utf-8,' + encodeURIComponent(exampleCsv)
 function updateProgress(status: string) {
@@ -361,6 +368,9 @@ const failed = computed(() =>
 const selected = computed(() => valid.value.filter((s) => checked.value.includes(s.paper.id)))
 const full = computed(() => !!valid.value.length && selected.value.length === valid.value.length)
 const selectedQuestions = computed(() => selected.value.reduce((n, s) => n + s.questions.length, 0))
+const destinations = computed(() => [
+  ...new Set(selected.value.map((s) => withCategory(s).paper.subject)),
+])
 const choices = computed(
   () => new Set(['未分类', ...props.subjects, ...valid.value.map((s) => s.paper.subject)]),
 )
@@ -487,7 +497,10 @@ async function load(get: () => Promise<InputText[]>, reviewed = false) {
   progress.value = ''
   try {
     const data = await get()
-    sourceCount.value = new Set(data.map((item) => item.path)).size
+    const paths = data.flatMap((item) =>
+      item.files && item.files.length > 1 ? item.files.map((f) => f.name) : [item.path],
+    )
+    sourcePaths.value = [...new Set(paths.map((path) => path.replaceAll('\\', '/')))]
     if (!data.length)
       throw Error('未找到支持的文档、表格或图片。请检查文件夹，或点击「选择文件」重新导入。')
     if (!reviewed && data.some((item) => item.ocr === 'recognized')) {
@@ -502,7 +515,7 @@ async function load(get: () => Promise<InputText[]>, reviewed = false) {
         subject:
           subject.value.trim() ||
           (item.prepared && item.subject) ||
-          (byFolder.value && item.path.includes('/') ? item.subject : autoSubject.value),
+          (byFolder.value && /[\\/]/.test(item.path) ? item.subject : autoSubject.value),
       })),
       props.existing,
     )
@@ -645,6 +658,7 @@ function resetReport() {
   activeCut.value = undefined
   pending.value = []
   report.value = []
+  sourcePaths.value = []
   error.value = ''
   subject.value = ''
   method.value = 'cut'
@@ -671,6 +685,9 @@ function resetReport() {
   />
   <section v-else-if="queued.length" class="stack pdf-step" aria-labelledby="pdf-heading">
     <h2 id="pdf-heading">检测到 {{ pdfCount }} 份 PDF</h2>
+    <div class="source-files" aria-label="本次选择的文件">
+      <div v-for="(src, i) in queued" :key="i"><FileText />{{ src.path }}</div>
+    </div>
     <p>
       默认按原图切题，保留公式、插图和排版。你可以在预览里调整切分范围，再确认导入。<template
         v-if="queued.length > pdfCount"
@@ -784,7 +801,7 @@ function resetReport() {
     v-else-if="detail"
     ref="editPanel"
     :original-file="detail.files?.[0]"
-    :paper="detail.paper"
+    :paper="withCategory(detail).paper"
     :selected-id="focusIssue?.questionId"
     :block-key="focusIssue?.blockKey"
     :questions="detail.questions"
@@ -798,7 +815,7 @@ function resetReport() {
     <h2>{{ report.length ? '导入预览' : pending.length ? '核对识别文字' : '导入题库' }}</h2>
     <section class="ocr-review" v-if="pending.length">
       <p>
-        本批共 {{ sourceCount }} 个文件，其中
+        本批共 {{ sourcePaths.length }} 个文件，其中
         {{ scans.length }} 份使用了图片识别。请核对题号、选项和公式，再一起预览。
       </p>
       <select v-if="scans.length > 1" aria-label="切换识别文件" v-model="scanIndex" :disabled="busy">
@@ -930,12 +947,35 @@ function resetReport() {
                 <option value="cut">原图框选</option>
               </select>
             </label>
-            <label
-              ><input type="checkbox" v-model="byFolder" :disabled="locked || !!subject.trim()" />
-              按文件夹名称分科</label
-            >
           </div>
         </details>
+        <div class="import-subject field">
+          <div class="split wrap">
+            <label for="import-subject"><strong>科目名称</strong></label>
+            <label class="row">
+              <input type="checkbox" v-model="byFolder" :disabled="locked || !!subject.trim()" />
+              按文件夹名称分科
+            </label>
+          </div>
+          <input
+            id="import-subject"
+            v-model="subject"
+            :disabled="locked"
+            list="initial-subjects"
+            :placeholder="
+              byFolder ? '按文件夹分科，输入名称可统一指定' : '输入或选择科目，例如「大学物理」'
+            "
+          />
+          <datalist id="initial-subjects">
+            <option value="未分类" />
+            <option v-for="v in subjects" :key="v" :value="v" />
+          </datalist>
+          <small v-if="!subject.trim()">
+            {{ byFolder ? '按所在文件夹分科，单独选择的文件归入' : '留空时本批默认归入' }}「{{
+              autoSubject
+            }}」，预览时可修改。
+          </small>
+        </div>
         <div
           class="drop-zone"
           :class="{ dragging }"
@@ -960,19 +1000,6 @@ function resetReport() {
           </div>
           <small>可混合导入 · 单个文件 ≤ 40 MB · 仅在本机处理</small>
         </div>
-        <label class="field import-subject">
-          <span>科目名称</span>
-          <input
-            v-model="subject"
-            :disabled="locked"
-            list="initial-subjects"
-            :placeholder="byFolder ? '按文件夹名称分科' : '留空使用「' + autoSubject + '」'"
-          />
-          <datalist id="initial-subjects">
-            <option value="未分类" />
-            <option v-for="v in subjects" :key="v" :value="v" />
-          </datalist>
-        </label>
       </template>
       <template v-else>
         <button class="link review-back" :disabled="busy" @click="backToSources">
@@ -1005,12 +1032,11 @@ function resetReport() {
     </template>
     <template v-else>
       <div class="preview-head split wrap">
-        <span
-          >共 {{ sourceCount }} 个文件<template v-if="sourceCount !== report.length"
-            >，拆为 {{ report.length }} 份</template
-          >，跳过 {{ report.length - valid.length }} 份</span
-        >
+        <span>来源 · {{ sourcePaths.length }} 个文件 · 跳过 {{ report.length - valid.length }} 份</span>
         <button class="link" @click="resetReport" :disabled="busy"><ArrowLeft />重新选择</button>
+      </div>
+      <div class="source-files" aria-label="导入来源">
+        <div v-for="path in sourcePaths" :key="path"><FileText />{{ path }}</div>
       </div>
       <div class="report">
         <div>
@@ -1065,6 +1091,26 @@ function resetReport() {
       </details>
       <template v-if="valid.length">
         <div class="import-controls">
+          <div class="split wrap import-destination">
+            <strong>
+              <FolderInput />归入科目 ·
+              {{
+                destinations.length === 1
+                  ? destinations[0]
+                  : destinations.length
+                    ? destinations.length + ' 个科目'
+                    : '尚未勾选试卷'
+              }}
+            </strong>
+            <button
+              v-if="rootFolder && selected.length"
+              class="link detail-link"
+              :disabled="busy || (destinations.length === 1 && destinations[0] === rootFolder)"
+              @click="category = rootFolder"
+            >
+              用文件夹名「{{ rootFolder }}」作科目
+            </button>
+          </div>
           <div class="batch-tools">
             <label
               ><input
@@ -1081,7 +1127,7 @@ function resetReport() {
               aria-label="批量指定科目"
               v-model="category"
               :disabled="busy"
-              placeholder="批量调整科目（选填）"
+              placeholder="输入或选择科目，修改已勾选试卷的归属"
               @keydown.enter.prevent="!$event.isComposing && requestSave()"
             />
             <datalist id="subjects"><option v-for="c in choices" :key="c" :value="c" /></datalist>
@@ -1102,7 +1148,7 @@ function resetReport() {
           <div class="split wrap">
             <small
               >仅导入已勾选的 {{ selected.length }} 套 · {{ selectedQuestions }} 题。{{
-                applied ? '统一归入「' + applied + '」。' : '可输入「未分类」暂不分科。'
+                applied ? '清空输入框可撤销本次指定。' : '可在「查看详情」中修改试卷名称。'
               }}</small
             >
             <button
@@ -1184,3 +1230,33 @@ function resetReport() {
     <p v-if="error && !report.length" class="warning" role="alert">{{ error }}</p>
   </template>
 </template>
+<style scoped>
+.source-files {
+  max-height: min(16dvh, 132px);
+  overflow: auto;
+  border-left: 3px solid var(--green);
+  padding-left: 12px;
+}
+.source-files > div,
+.import-destination strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.source-files svg,
+.import-destination svg {
+  flex: none;
+  color: var(--green);
+}
+.import-destination .link {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.import-subject strong,
+.import-destination strong {
+  font-size: 16px;
+}
+</style>

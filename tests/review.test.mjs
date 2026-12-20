@@ -71,6 +71,7 @@ test('批量解析 · 拒绝冲突和重复，保留原卷答案及来源', asyn
   )
   assert.equal(rows.length, 1)
   assert.equal(warnings.length, 3)
+  assert.match(rows[0].caution, /同一题返回多次/)
   assert.equal(rows[0].selected, false)
   rows[0].selected = true
   await accept(rows, true)

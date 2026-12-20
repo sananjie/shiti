@@ -169,6 +169,10 @@ test(
     assert.match($('.review').textContent, /String s = "abc"/)
     assert.ok(txt().includes('已清理复制'))
     assert.ok(btn('确认无误，保存 0 条答案').disabled)
+    await click('全选匹配项')
+    assert.ok($('.review input').checked)
+    await click('取消全选')
+    assert.ok(!$('.review input').checked)
     await click('按题号录入')
     await type('main textarea', '2. A')
     await click('预览匹配结果')
@@ -176,11 +180,26 @@ test(
     await until(() => txt().includes('题库中的题目都有答案了'))
     await click('去补解析')
     assert.ok(txt().includes('补解析 · 2'))
-    await click('按题号录入')
-    await type('main textarea', '1. 测试解析第一题')
+    await click('AI 辅助')
+    const ids = JSON.parse($('[aria-label="提示词"]').value.split('\n').slice(4).join('\n'))
+    const reply = JSON.stringify([
+      { id: ids[0].id, explanation: '测试解析第一题' },
+      { id: ids[1].id, explanation: '参考答案存在疑点' },
+    ])
+    const jsonInput = $('main input[accept=".json"]')
+    Object.defineProperty(jsonInput, 'files', { value: [new File([reply], 'reply.json')] })
+    jsonInput.dispatchEvent(new window.Event('change', { bubbles: true }))
+    await until(() => $('main textarea:not([readonly])').value === reply)
     await click('预览匹配结果')
+    await click('全选无提示项')
+    assert.deepEqual(
+      Array.from(document.querySelectorAll('.review input'), (el) => el.checked),
+      [true, false],
+    )
     await click('确认无误，保存 1 条解析')
     await until(() => txt().includes('补解析 · 1'))
+    assert.equal(document.querySelectorAll('.review').length, 1)
+    assert.match($('.review').textContent, /参考答案存在疑点/)
     await click('我的题库')
     await click('阅读模式')
     assert.ok(!txt().includes('测试解析第一题'))
@@ -229,7 +248,7 @@ test(
         }
       }
       await click('导入试卷')
-      $('.import-extras input[type=checkbox]').click()
+      $('.import-subject input[type=checkbox]').click()
       await tick()
       await click('读取本机「计算复习资料」 · 23 个 TXT')
       await until(() => btn('确认导入 466 题'))
