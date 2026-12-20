@@ -85,12 +85,6 @@ function hasContent(k: keyof typeof tabs) {
 :global(html:has(.notepad.full)) {
   overflow: hidden;
 }
-:global([data-palette='夜间'] .notepad.full) {
-  background: #192924;
-}
-:global([data-palette='纸张'] .notepad.full) {
-  background: #fffaf0;
-}
 .full :deep(.ink-area) {
   max-width: min(100%, 90dvh);
   width: 100%;

@@ -390,8 +390,8 @@ function turn(d: number) {
 }
 .tiles .paper {
   padding: 16px 18px;
-  gap: 13px;
-  border-radius: 14px;
+  gap: 12px;
+  border-radius: var(--radius-lg);
 }
 .tiles .grid {
   gap: 12px;
@@ -400,18 +400,18 @@ function turn(d: number) {
   margin-top: auto;
 }
 .tile {
-  width: 38px;
-  height: 38px;
-  border-radius: 11px;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius);
 }
 .tile svg {
-  width: 21px;
-  height: 21px;
+  width: 18px;
+  height: 18px;
 }
 .paper-list {
   border: 1px solid var(--line);
-  border-radius: 15px;
-  background: white;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
   overflow: hidden;
 }
 .paper-list .paper {
@@ -420,12 +420,12 @@ function turn(d: number) {
   border-radius: 0;
   display: grid;
   align-items: center;
-  padding: 12px 17px;
-  gap: 16px;
+  padding: 11px 16px;
+  gap: 14px;
   grid-template-columns: minmax(0, 1fr) minmax(156px, 20%) auto;
 }
 .paper-list .paper:hover {
-  background: #f9fcfa;
+  background: var(--surface-subtle);
 }
 .paper-list .paper + .paper,
 .sort-row + .paper {
@@ -469,31 +469,33 @@ function turn(d: number) {
   overflow: auto;
 }
 .directory-links button {
-  padding: 12px;
+  padding: 10px 12px;
   justify-content: space-between;
   text-align: left;
   overflow-wrap: anywhere;
-  border-radius: 9px;
-  color: #4b6259;
+  border-radius: var(--radius);
+  color: var(--muted);
 }
 .directory-links button[aria-pressed='true'],
 .directory-links button:hover {
-  background: #e0f1e8;
+  background: var(--mint);
   color: var(--green);
 }
 .directory-links button[aria-pressed='true'] {
-  box-shadow: inset 3px 0 var(--green);
+  box-shadow: inset 2.5px 0 0 var(--green);
+  font-weight: 600;
 }
 .directory .paper-list .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 50px 50px 54px 285px;
   align-items: center;
   gap: 9px;
-  padding: 12px 16px;
+  padding: 10px 16px;
 }
 .sort-row {
-  background: #f1f6f2;
-  color: #496759;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-weight: 550;
 }
 .sort-row button,
 .value,
@@ -582,7 +584,7 @@ function turn(d: number) {
     display: block;
   }
   .directory .paper.expanded {
-    background: #f6fbf8;
+    background: var(--mint);
   }
   .directory .paper-list .expanded .paper-foot {
     display: flex;
@@ -598,7 +600,7 @@ function turn(d: number) {
   .row-trigger {
     display: flex;
     height: 30px;
-    color: #607c6e;
+    color: var(--muted);
   }
   .row-trigger::after {
     content: '';
@@ -703,7 +705,7 @@ function turn(d: number) {
     display: block;
     width: 14px;
     height: 14px;
-    color: #7a9889;
+    color: var(--muted);
   }
   .paper-top h3 {
     font-size: 15px;

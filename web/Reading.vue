@@ -626,7 +626,7 @@ onBeforeUnmount(() => {
 }
 .read-line b {
   min-width: 18px;
-  color: #72867d;
+  color: var(--muted);
 }
 .read-line.key,
 .read-line.key b,
@@ -636,7 +636,7 @@ onBeforeUnmount(() => {
 }
 .read-line.miss,
 .read-line.miss b {
-  color: #a54732;
+  color: var(--bad-ink);
 }
 .read-line small {
   white-space: nowrap;
