@@ -178,8 +178,7 @@ export function reviewFiles(sources: Source[], scope: Question[], task: Task) {
       continue
     }
     if (task === '答案与解析' && !q.explanation && !row.explanation)
-      row.caution = '仅返回了答案。保存后仍需补解析。'
-    if (q.note) row.caution = [q.note, row.caution].filter(Boolean).join(' · ')
+      row.caution = [row.caution, '仅返回了答案。保存后仍需补解析。'].filter(Boolean).join(' · ')
     rows.push(row)
   }
   return { rows, missing, issues, warnings, cleaned }
