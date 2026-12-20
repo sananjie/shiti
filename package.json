@@ -1,0 +1,32 @@
+{
+  "name": "shiti-local",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --strictPort --port 5186",
+    "build": "vue-tsc --noEmit && vite build",
+    "start": "node local.mjs",
+    "pack:local": "vue-tsc --noEmit && node pack-local.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@tesseract.js-data/chi_sim": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "csv-parse": "^6.2.1",
+    "dexie": "^4.2.0",
+    "fake-indexeddb": "^6.2.2",
+    "fflate": "^0.8.2",
+    "lucide-vue-next": "^0.544.0",
+    "pdfjs-dist": "^5.7.284",
+    "tesseract.js": "^6.0.1",
+    "vue": "^3.5.20"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.0.1",
+    "jsdom": "^26.1.0",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.2",
+    "vite": "^7.1.6",
+    "vue-tsc": "^3.0.7"
+  }
+}

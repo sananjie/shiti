@@ -1,0 +1,12 @@
+node_modules/
+dist/
+计算复习资料/
+.local/
+*.log
+*.tsbuildinfo
+拾题-*.json
+.env*
+release/
+拾题-*.zip
+*.shiti
+*.shiti-study
