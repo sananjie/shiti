@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
 import type { InputText } from './model.ts'
+import { readerIssue } from './readerStatus.ts'
 import { ScanText } from 'lucide-vue-next'
 defineProps<{ busy: boolean }>()
 const emit = defineEmits<{ preview: [input: InputText]; pdf: [files: File[]] }>()
@@ -37,11 +38,7 @@ async function choose(event: Event) {
     status.value = ''
     notice.value = signal.aborted
       ? '已停止识别。'
-      : (e as Error).name === 'PasswordException'
-        ? 'PDF 需要密码，请使用无密码的副本。'
-        : e instanceof Error
-          ? e.message
-          : '识别失败，请确认文件完整后重试。'
+      : (readerIssue(e) ?? (e instanceof Error ? e.message : '识别失败，请确认文件完整后重试。'))
   } finally {
     running.value = false
   }

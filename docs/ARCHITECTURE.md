@@ -14,6 +14,9 @@
 | `package.json`、`package-lock.json`、`tsconfig.json` | 依赖、脚本与类型配置 | 已使用 Node.js 24。依赖按锁文件安装。 |
 | `vite.config.mjs` | 本地开发、Vue 插件、PDF 字符映射、OCR worker 和语言包、构建路径 | 配置 `base: './'`，输出到根目录 `dist/`，保留旧产物。以最新 `dist/index.html` 引用的资源为准。 |
 | `local.mjs`、`启动拾题.cmd` | Windows 使用入口，Node 静态服务及可选的本机资料目录读取 | 仅监听 127.0.0.1 的 5186 端口。双击时若构建已存在会复用。 |
+| `web/readerStatus.ts` | 本机 PDF 导入连接检查、读取错误提示 | 仅稳定版地址在确认处理 PDF 前无缓存请求站点图标。PDF.js 从站点相对路径读取字符映射与标准字体。 |
+| `web/GuideStart.vue`、`web/DemoGuide.vue`、`web/sample.ts` | 指南、体验步骤、示例卷组装 | Vite 只映射 `output/pdf/` 下指定的三个原创文件到 `assets/demo/`，本机静态服务也按文件名放行。 |
+| `.github/workflows/pages.yml` | 推送到 `main` 自动构建并部署，也可手动重发 `main` | 仅上传新构建的 `dist/`。线上页面没有本机目录接口，浏览器题库按来源隔离。 |
 | `pack-local.mjs`、`release/` | 构建 Windows 本机 ZIP，带运行时、页面资源和启动文件 | 包内没有个人题库。程序 ZIP 与数据备份 ZIP 用途完全不同。 |
 | `tests/*.test.mjs` | Node 内置测试、内存 IndexedDB、jsdom 页面流程 | 部分页面测试读取已构建文件。UI 改动后先构建。 |
 | `.local/`、`dist/`、`node_modules/`、`release/` | 本机辅助文件、输出和依赖 | 均被忽略。新 worktree 不会自动拥有它们，业务不能依赖某个私有脚本或卷子才能运行。 |
@@ -21,6 +24,8 @@
 `local.mjs` 提供页面、OCR/PDF 资源，以及 `/local-materials` 与 `/local-file` 的受限 GET 入口。后两者只用于可选的本机资料快捷读取，结合站点来源、专用请求头与目录清单检查。Vite 开发预览不提供这套接口。题库的增删改查不走 Node HTTP 服务。直接打开 HTML 文件不能等价代替本机服务。
 
 ## 2. 从页面追到逻辑
+
+`?demo=1` 在创建数据库前选定独立内存工作区，即使同时传入 `storage=files` 也不打开备用题库。示例模式的偏好存在内存，跳过文件持久化与未保存提醒。首次进入按需读取示例 TXT 和 PDF，以题号、题型、选项数校验对应关系。PDF 不可用时只使用文字卷。引导通过练习状态、提交记录、标记和当前页面判断步骤。
 
 `App.vue` 挂载后调用 `refresh()`。首次连接通过 `connect()` 打开指定存储，必要时启动备用工作区，再由 `snapshot()` 取出试卷、题目、历史、各轮进度和学习存档。页面使用 `shallowRef<Snapshot>` 持有视图快照。部分写操作后会重新取快照，翻题等高频操作会局部更新。用户正在看的轮次由 key 保持，不能随便换成另一条最新进度。
 

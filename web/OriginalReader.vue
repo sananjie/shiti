@@ -4,6 +4,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-vue-ne
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { Material, Region } from './model.ts'
 import { extension } from './formats.ts'
+import { readerIssue } from './readerStatus.ts'
 const props = defineProps<{ files: File[]; material?: Material; startPage?: number }>()
 const emit = defineEmits<{ back: []; update: [change: Partial<Material>] }>()
 const selecting = ref(false),
@@ -109,8 +110,8 @@ onMounted(async () => {
       total.value = doc.numPages
     } else total.value = props.files.length
     await show(Math.min(total.value, props.startPage || props.material?.page || 1))
-  } catch {
-    error.value = '无法打开文件，请检查文件是否损坏或需要密码。'
+  } catch (e) {
+    error.value = readerIssue(e) ?? '无法打开文件，请检查文件是否损坏或需要密码。'
     loading.value = false
   }
 })

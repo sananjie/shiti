@@ -1,4 +1,5 @@
 import { readTxt } from './parse.ts'
+import { readerIssue } from './readerStatus.ts'
 import { csv } from './table.ts'
 import { extension, isPicture, legacyHint, maxFileSize, supported } from './formats.ts'
 import type { InputText } from './model.ts'
@@ -85,9 +86,10 @@ export async function readSources(
         path: source.path,
         text: '',
         issue:
-          e instanceof Error && e.name === 'Error'
+          readerIssue(e) ??
+          (e instanceof Error && e.name === 'Error'
             ? e.message
-            : '无法读取文件，请检查权限或文件是否损坏。',
+            : '无法读取文件，请检查权限或文件是否损坏。'),
       })
     }
   }

@@ -326,7 +326,7 @@ function state(key: string) {
             >第 {{ q.no }} 题 {{ q.points ? '· ' + q.points + ' 分' : '' }}</span
           >
         </div>
-        <div class="row">
+        <div class="row guide-marks">
           <button
             :class="['link', { on: q.favorite }]"
             :aria-pressed="q.favorite"
@@ -359,6 +359,7 @@ function state(key: string) {
         :class="{
           'image-choices':
             q.regions && q.options.length && q.options.every((o) => o.startsWith('原卷选项 ')),
+          'short-choices': q.regions && q.options.length === 4 && q.options.every((o) => o.length <= 5),
         }"
       >
         <button
@@ -610,6 +611,14 @@ function state(key: string) {
 }
 .image-choices .option span:empty {
   display: none;
+}
+.short-choices {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+  gap: 8px;
+}
+.short-choices .option {
+  padding: 9px 7px;
+  gap: 6px;
 }
 .writing-controls {
   margin: 0 0 15px;
