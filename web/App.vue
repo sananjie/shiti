@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { storageError } from './storageError.ts'
-import { workspace, workspaceName } from './workspace.ts'
+import { demo, workspace, workspaceName } from './workspace.ts'
+import DemoGuide from './DemoGuide.vue'
+import GuideStart from './GuideStart.vue'
+import { samplePaper } from './sample.ts'
 import { startWorkspace, stopWorkspace, saveState, saveError, flushFiles } from './fileWorkspace.ts'
 import PaperOriginal from './PaperOriginal.vue'
 import Materials from './Materials.vue'
@@ -30,9 +33,12 @@ import {
   Trash2,
   Layers3,
   History,
+  Compass,
+  ArrowUpRight,
 } from 'lucide-vue-next'
 import {
   db,
+  saveScans,
   connect,
   snapshot,
   removePaper,
@@ -122,6 +128,9 @@ const duration = ref('')
 let slowTimer: number
 const alternate = workspace !== 'original'
 const temporary = workspace === 'temporary'
+const guide = ref<InstanceType<typeof GuideStart>>()
+const sampleId = ref('')
+const sampleError = ref(false)
 function onBlocked() {
   blocked.value = true
 }
@@ -234,7 +243,18 @@ async function refresh(msg?: string) {
     if (starting) {
       stage.value = alternate ? '启动独立工作区' : '打开浏览器数据库'
       await connect()
-      if (alternate) {
+      if (demo && !sampleId.value) {
+        stage.value = '载入示例卷'
+        sampleError.value = false
+        try {
+          const sample = await samplePaper()
+          await saveScans([sample])
+          sampleId.value = sample.paper.id
+        } catch (e) {
+          sampleError.value = true
+          throw e
+        }
+      } else if (alternate && !demo) {
         stage.value = '读取' + workspaceName
         await startWorkspace()
       }
@@ -258,6 +278,20 @@ async function refresh(msg?: string) {
     if (!next.session) view.value = false
     data.value = next
     connected.value = true
+    if (starting && !alternate) {
+      const url = new URL(window.location.href)
+      const entry =
+        url.searchParams.get('guide') === '1'
+          ? 'guide'
+          : url.searchParams.get('import') === '1'
+            ? 'import'
+            : ''
+      if (entry) {
+        url.searchParams.delete(entry)
+        window.history.replaceState(null, '', url)
+        open(entry)
+      }
+    }
     if (!next.papers.some((p) => p.subject === subject.value)) subject.value = ''
     if (msg) notify(msg)
     alert.value = ''
@@ -342,6 +376,7 @@ function open(name: string, p?: Paper, qid = '') {
   dialog.value?.showModal()
 }
 function close() {
+  if (guide.value?.busy) return
   if ((modal.value === 'remove' && batchBusy.value) || storagePanel.value?.busy) return
   if (editing.value?.canLeave() === false || importing.value?.canLeave() === false) return
   dialog.value?.close()
@@ -506,6 +541,7 @@ function launch(
   category: Session['category'],
   browse = false,
   initialArchive?: string,
+  index = 0,
 ) {
   const run = crypto.randomUUID()
   if (!browse) prefer('mode', immersive.value ? 'sheet' : 'instant')
@@ -516,7 +552,7 @@ function launch(
       key: run,
       run,
       ids: qs.map((q) => q.id),
-      index: 0,
+      index,
       name,
       mode: browse ? '浏览' : '练习',
       category,
@@ -526,6 +562,32 @@ function launch(
     true,
   )
   minutes.value = 0
+}
+async function tourPaper(read = false) {
+  const paper = data.value.papers.find((p) => p.id === sampleId.value)
+  if (!paper || !demo) return
+  const qs = data.value.questions.filter((q) => q.paperId === paper.id)
+  if (read) {
+    const run = active.value?.run
+    await refresh()
+    return launch(qs, paper.title, '浏览', true, run)
+  }
+  immersive.value = false
+  launch(
+    qs,
+    paper.title,
+    '按卷',
+    false,
+    undefined,
+    Math.max(
+      0,
+      qs.findIndex((q) => q.no === 4),
+    ),
+  )
+}
+function tourReview(target: number, unsure: boolean) {
+  go(target)
+  if (unsure) filter.value = 1
 }
 function random(qs: Question[], name: string) {
   launch(qs, name, '随机')
@@ -574,6 +636,16 @@ function resetSearch() {
       </nav>
       <div class="actions row">
         <button
+          v-if="!demo && !view"
+          class="btn"
+          title="新手指南"
+          aria-label="新手指南"
+          :disabled="!connected"
+          @click="open('guide')"
+        >
+          <Compass /><span>新手指南</span>
+        </button>
+        <button
           class="btn palette"
           :title="'主题设置 · ' + palettes[activePalette]"
           aria-label="主题设置"
@@ -593,7 +665,7 @@ function resetSearch() {
           <Database /><span>本地数据</span>
         </button>
         <button
-          v-if="page !== 0 || view"
+          v-if="!demo && (page !== 0 || view)"
           class="primary"
           aria-label="导入试卷"
           title="导入试卷"
@@ -606,8 +678,18 @@ function resetSearch() {
     </div>
   </header>
   <main class="shell">
+    <DemoGuide
+      v-if="demo && connected"
+      :data="data"
+      :view="view"
+      :page="page"
+      :sample-id="sampleId"
+      @practice="tourPaper()"
+      @read="tourPaper(true)"
+      @review="tourReview"
+    />
     <aside
-      v-if="alternate && connected"
+      v-else-if="alternate && connected"
       class="workspace-banner"
       :class="{ caution: temporary || saveState === 'failed' }"
       role="status"
@@ -628,7 +710,14 @@ function resetSearch() {
     <p class="warning notice" role="alert" v-if="alert">
       {{ alert }} <button @click="refresh()">重试</button>
     </p>
-    <div v-if="loading && !slow && !blocked" class="empty" role="status">
+    <div v-if="demo && !connected" class="empty" role="status">
+      <Compass />
+      <h2>{{ sampleError || openError ? '示例卷暂时无法打开' : '正在准备示例卷…' }}</h2>
+      <p v-if="sampleError || openError">请确认站点服务可用，再重新载入。你的题库未受影响。</p>
+      <button v-if="!loading" class="primary" @click="refresh()">重新载入</button>
+      <a href="./">返回我的题库</a>
+    </div>
+    <div v-else-if="loading && !slow && !blocked" class="empty" role="status">
       <strong>正在{{ stage }}…</strong>
     </div>
     <section
@@ -720,7 +809,9 @@ function resetSearch() {
           <template v-if="page === 0">
             <button class="btn" @click="open('runs')"><History />练习记录</button>
             <button class="btn" v-if="cards.length" @click="open('manage')">管理</button>
-            <button class="primary import-main" @click="open('import')"><Plus />导入试卷</button>
+            <button v-if="!demo" class="primary import-main" @click="open('import')">
+              <Plus />导入试卷
+            </button>
           </template>
         </div>
       </div>
@@ -780,7 +871,12 @@ function resetSearch() {
         <FolderOpen />
         <h2>还没有试卷</h2>
         <p>点击「添加试卷」，拖入文件或文件夹，按科目整理试题。</p>
-        <button class="btn" @click="open('import')"><Plus />添加试卷</button>
+        <div class="row wrap welcome-actions">
+          <button class="btn" @click="open('import')"><Plus />添加试卷</button>
+          <a v-if="!demo" class="primary" href="?demo=1" target="_blank" rel="noopener">
+            <Compass />体验示例试卷 <ArrowUpRight />
+          </a>
+        </div>
       </div>
     </template>
   </main>
@@ -792,6 +888,7 @@ function resetSearch() {
   >
     <div class="modal stack">
       <button class="icon-btn close" aria-label="关闭" @click="close"><X /></button>
+      <GuideStart v-if="modal === 'guide'" ref="guide" @added="done" />
       <template v-if="modal === 'theme'">
         <h2>主题设置</h2>
         <div class="segments theme-scope" role="group" aria-label="设置范围">
@@ -963,3 +1060,11 @@ function resetSearch() {
   </dialog>
   <div class="toast" role="status" v-if="toast"><Check />{{ toast }}</div>
 </template>
+<style scoped>
+.welcome-actions {
+  justify-content: center;
+}
+.welcome-actions a {
+  text-decoration: none;
+}
+</style>

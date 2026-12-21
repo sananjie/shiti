@@ -15,6 +15,10 @@ const mime = {
   '.svg': 'image/svg+xml',
   '.html': 'text/html',
   '.bcmap': 'application/octet-stream',
+  '.ttf': 'font/ttf',
+  '.pfb': 'application/octet-stream',
+  '.pdf': 'application/pdf',
+  '.txt': 'text/plain',
   '.gz': 'application/octet-stream',
 }
 async function list(dir = root, prefix = '') {
@@ -72,6 +76,8 @@ const server = createServer(async (req, res) => {
     }
     const path = url === '/' ? '/index.html' : url
     if (
+      !/^\/assets\/demo\/(?:paper\.pdf|quiz\.txt|key\.txt)$/.test(path) &&
+      !/^\/assets\/standard_fonts\/[\w-]+\.(?:ttf|pfb)$/.test(path) &&
       !/^\/(?:index\.html|icon\.svg|assets\/ocr\/(?:(?:worker|core|tesseract-core-(?:simd-)?lstm\.wasm)\.js|(?:chi_sim|eng)\.traineddata\.gz)|assets\/cmaps\/[\w-]+\.bcmap|assets\/[\w-]+\.(?:js|css|svg))$/.test(
         path,
       )

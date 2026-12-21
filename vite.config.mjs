@@ -3,8 +3,20 @@ import vue from '@vitejs/plugin-vue'
 import { resolve } from 'node:path'
 import { readdirSync, readFileSync } from 'node:fs'
 
-// Some Chinese PDFs rely on predefined character maps. Serve these locally, including offline builds.
-const maps = resolve('node_modules/pdfjs-dist/cmaps')
+// Keep PDF.js character maps and fallback fonts available without a CDN.
+// Only these original examples are public. Never copy a user's materials directory.
+const pdfAssets = new Map([
+  ['demo/paper.pdf', resolve('output/pdf/拾题原创卷01-微积分与大学物理.pdf')],
+  ['demo/quiz.txt', resolve('output/pdf/拾题原创卷01-微积分与大学物理-文字版.txt')],
+  ['demo/key.txt', resolve('output/pdf/拾题原创卷01-配套答案与解析.txt')],
+])
+for (const dir of ['cmaps', 'standard_fonts']) {
+  const root = resolve('node_modules/pdfjs-dist', dir)
+  for (const file of readdirSync(root)) {
+    if (/^(?:[\w-]+\.(?:bcmap|ttf|pfb)|LICENSE(?:_\w+)?)$/.test(file))
+      pdfAssets.set(dir + '/' + file, resolve(root, file))
+  }
+}
 // Worker and language packs are same-origin assets, fetched only when OCR is requested.
 const ocrAssets = new Map([
   ['worker.js', 'tesseract.js/dist/worker.min.js'],
@@ -40,28 +52,19 @@ const localOcr = {
     }
   },
 }
-const characterMaps = {
-  name: 'local-pdf-cmaps',
+const localPdf = {
+  name: 'local-pdf-assets',
   configureServer(server) {
-    server.middlewares.use('/assets/cmaps', (req, res, next) => {
-      const file = req.url.slice(1)
-      if (!/^[\w-]+\.bcmap$/.test(file)) return next()
-      try {
-        res.end(readFileSync(resolve(maps, file)))
-      } catch {
-        next()
-      }
+    server.middlewares.use('/assets', (req, res, next) => {
+      const source = pdfAssets.get(req.url.slice(1))
+      if (!source) return next()
+      res.setHeader('Content-Type', 'application/octet-stream')
+      res.end(readFileSync(source))
     })
   },
   generateBundle() {
-    for (const name of readdirSync(maps)) {
-      if (name.endsWith('.bcmap') || name === 'LICENSE') {
-        this.emitFile({
-          type: 'asset',
-          fileName: 'assets/cmaps/' + name,
-          source: readFileSync(resolve(maps, name)),
-        })
-      }
+    for (const [name, source] of pdfAssets) {
+      this.emitFile({ type: 'asset', fileName: 'assets/' + name, source: readFileSync(source) })
     }
   },
 }
@@ -69,7 +72,7 @@ const characterMaps = {
 export default defineConfig({
   root: 'web',
   base: './',
-  plugins: [vue(), characterMaps, localOcr],
+  plugins: [vue(), localPdf, localOcr],
   worker: { format: 'es', rollupOptions: { output: { entryFileNames: 'assets/reader-[hash].js' } } },
   server: { fs: { allow: [resolve('web'), resolve('node_modules')] } },
   build: {

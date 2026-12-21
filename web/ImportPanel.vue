@@ -19,6 +19,7 @@ import CutEditor from './CutEditor.vue'
 import { detectLayout, layoutScan, type Layout } from './layout.ts'
 import { importIssues, type ImportIssue } from './recognition.ts'
 import { storageError } from './storageError.ts'
+import { checkLocalReader, readerIssue } from './readerStatus.ts'
 import { draftFile, readDraft } from './backup.ts'
 import { scanBatch } from './parse.ts'
 import {
@@ -176,7 +177,7 @@ async function readBatch(sources: Source[], recognize: Parameters<typeof readSou
             ? '已停止处理此文件。'
             : e instanceof Error && e.message.includes('40 MB')
               ? e.message
-              : '原卷无法打开，请检查大小、文件或密码',
+              : (readerIssue(e) ?? '原卷读取失败，请确认文件可正常打开，或改用其他导入方式。'),
         })
       } finally {
         recognizing.value = undefined
@@ -323,9 +324,16 @@ async function loadFiles(get: () => Promise<Source[]>) {
   }
   return readFiles(sources)
 }
-function readFiles(sources: Source[]) {
+function cancelPdf() {
   queued.value = []
+  error.value = ''
+}
+function readFiles(sources: Source[]) {
   return load(async () => {
+    if (queued.value.length) {
+      await checkLocalReader()
+      queued.value = []
+    }
     const controller = new AbortController()
     return readBatch(sources, async (file, show) => {
       const skipped = '已停止图片识别，未导入此文件。'
@@ -713,10 +721,12 @@ function resetReport() {
         ></label
       >
     </div>
+    <p v-if="error" class="warning" role="alert">{{ error }}</p>
     <div class="split wrap">
-      <button class="link" @click="queued = []"><ArrowLeft />取消，重新选择</button>
-      <button class="primary" @click="readFiles(queued)">
-        {{ method === 'cut' ? '确认切题' : '开始提取文字' }}<ChevronRight />
+      <button class="link" :disabled="busy" @click="cancelPdf"><ArrowLeft />取消，重新选择</button>
+      <button class="primary" :disabled="busy" @click="readFiles(queued)">
+        {{ busy ? '正在连接…' : error ? '重试' : method === 'cut' ? '确认切题' : '开始提取文字'
+        }}<ChevronRight />
       </button>
     </div>
   </section>

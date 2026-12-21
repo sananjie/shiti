@@ -1,5 +1,6 @@
 import { getDocument, GlobalWorkerOptions, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { InputText } from './model.ts'
+import { readerIssue } from './readerStatus.ts'
 
 type Fragment = { str: string; transform: number[]; height: number; width: number; hasEOL: boolean }
 function lines(items: (Fragment | { type: string })[]) {
@@ -32,15 +33,19 @@ function pages(list: number[]) {
 }
 export async function openPdf(bytes: Uint8Array) {
   let cMapUrl: string | undefined
+  let standardFontDataUrl: string | undefined
   if (import.meta.env) {
     GlobalWorkerOptions.workerSrc = (
       await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?worker&url')
     ).default
     cMapUrl = new URL(import.meta.env.BASE_URL + 'assets/cmaps/', document.baseURI).href
+    standardFontDataUrl = new URL(import.meta.env.BASE_URL + 'assets/standard_fonts/', document.baseURI)
+      .href
   }
   return getDocument({
     data: bytes,
     cMapUrl,
+    standardFontDataUrl,
     cMapPacked: true,
     useWorkerFetch: !!cMapUrl,
     useWasm: false,
@@ -125,8 +130,7 @@ export async function pdf(
     if (failed.length) warnings.push('第 ' + pages(failed) + '读取失败，请核对漏题。')
     return { path, text, warnings }
   } catch (e) {
-    if ((e as Error).name === 'PasswordException') throw Error('PDF 需要密码，请使用可直接打开的副本。')
-    throw Error('PDF 读取失败，请确认文件完整，或重新另存为文字版 PDF。')
+    throw Error(readerIssue(e) ?? 'PDF 读取失败，请确认文件完整，或重新另存为文字版 PDF。')
   } finally {
     await task.destroy()
   }
