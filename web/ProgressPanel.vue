@@ -171,8 +171,8 @@ const stats = computed(() => {
 }
 .week span {
   width: min(70%, 38px);
-  background: #58a68b;
-  border-radius: 5px 5px 0 0;
+  background: color-mix(in srgb, var(--green) 58%, var(--surface));
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 .week > div:last-child span {
   background: var(--green);

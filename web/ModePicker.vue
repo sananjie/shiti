@@ -44,15 +44,16 @@ button {
   gap: 8px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
   color: var(--muted);
   align-content: start;
 }
 button[aria-pressed='true'] {
   color: var(--green);
-  border-color: #47977c;
+  border-color: var(--green);
   background: var(--mint);
-  box-shadow: inset 0 0 0 1px #47977c;
+  box-shadow: inset 0 0 0 1px var(--green);
 }
 small {
   grid-column: 1/-1;
