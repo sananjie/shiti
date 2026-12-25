@@ -234,6 +234,7 @@ export async function importStudy(file: File): Promise<Study> {
       q.kind,
       q.stem,
       q.options,
+      q.figures,
       q.originalId,
       q.regions?.map((r) => [r.page, r.x, r.y, r.w, r.h]),
     ])

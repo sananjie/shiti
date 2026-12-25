@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { resolve } from 'node:path'
 import { readdirSync, readFileSync } from 'node:fs'
+import { demoPages } from './demoPages.mjs'
 
 // Keep PDF.js character maps and fallback fonts available without a CDN.
 // Only these original examples are public. Never copy a user's materials directory.
@@ -54,15 +55,22 @@ const localOcr = {
 }
 const localPdf = {
   name: 'local-pdf-assets',
-  configureServer(server) {
+  async configureServer(server) {
+    const pages = await demoPages(readFileSync(pdfAssets.get('demo/paper.pdf')))
     server.middlewares.use('/assets', (req, res, next) => {
+      const page = pages.get(req.url.slice(1))
+      if (page) return res.end(page)
       const source = pdfAssets.get(req.url.slice(1))
       if (!source) return next()
       res.setHeader('Content-Type', 'application/octet-stream')
       res.end(readFileSync(source))
     })
   },
-  generateBundle() {
+  async generateBundle() {
+    const pages = await demoPages(readFileSync(pdfAssets.get('demo/paper.pdf')))
+    for (const [name, source] of pages) {
+      this.emitFile({ type: 'asset', fileName: 'assets/' + name, source })
+    }
     for (const [name, source] of pdfAssets) {
       this.emitFile({ type: 'asset', fileName: 'assets/' + name, source: readFileSync(source) })
     }

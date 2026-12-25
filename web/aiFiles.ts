@@ -36,15 +36,17 @@ function job(q: Question, p: Paper, task: Task) {
     题干: q.stem,
     选项: labels(q).map((l, i) => (q.options[i] ? l + '. ' + q.options[i] : l)),
     已有答案: q.answer || undefined,
-    提醒: q.regions
-      ? '需对照原卷第 ' +
-        q.regions.map((r) => r.page).join('、') +
-        ' 页 ' +
-        q.section +
-        ' 第 ' +
-        q.sourceNo +
-        ' 题。未看到原图请留空。'
-      : q.note || undefined,
+    提醒: q.figures
+      ? '本题含 Word 图片或公式，未看到原图请留空。'
+      : q.regions
+        ? '需对照原卷第 ' +
+          q.regions.map((r) => r.page).join('、') +
+          ' 页 ' +
+          q.section +
+          ' 第 ' +
+          q.sourceNo +
+          ' 题。未看到原图请留空。'
+        : q.note || undefined,
   })
 }
 export function packTasks(

@@ -549,6 +549,7 @@ test(
       await type('[aria-label="搜索试卷"]', '数学期末')
       await click('刷题模式')
       await click('进入练习')
+      await until(() => $('[aria-label="填写解答"]'))
       await type('[aria-label="填写解答"]', '我的计算过程\n5+7=12')
       await click('提交解答')
       await until(() => $('.result'))

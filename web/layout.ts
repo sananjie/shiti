@@ -1,6 +1,7 @@
 import type { Kind, Region, Scan, Question } from './model.ts'
 import { fileBytes, fingerprint } from './materials.ts'
 import { screenFrame, headerImage } from './screenLayout.ts'
+import { printedOrder, scanPage, type ScanPage } from './scanLayout.ts'
 import { extension } from './formats.ts'
 
 export interface Cut {
@@ -20,6 +21,7 @@ export interface Layout {
   warnings: string[]
   sections?: { title: string; page: number; expected?: number }[]
   inlineAnswers?: boolean
+  skipReason?: string
 }
 type Line = { x: number; y: number; h: number; text: string }
 type Item = { str: string; transform: number[]; height: number; width: number }
@@ -327,12 +329,16 @@ export async function detectLayout(
     const layout = splitLayout(id, pages)
     if (typeof document !== 'undefined' && pdf.numPages <= 80) {
       const regions = layout.cuts.flatMap((c) => c.regions)
-      const scanned = pages.every((p) => !p.length)
+      // A scanner may have added only a watermark/page number in the text layer.
+      const scanned =
+        !regions.length &&
+        pages.every((p) => p.filter((l) => l.y < 0.93).reduce((n, l) => n + l.text.length, 0) < 16)
+      const scans: ScanPage[] = []
       const screens: { area: Region; count: number; file: File }[] = []
       const indices = scanned ? pages.map((_, i) => i + 1) : new Set(regions.map((r) => r.page))
       for (const n of indices) {
         signal.throwIfAborted()
-        progress('对齐分割线 · ' + n + ' / ' + pdf.numPages + ' 页')
+        progress((scanned ? '按图像定位题目' : '对齐分割线') + ' · ' + n + ' / ' + pdf.numPages + ' 页')
         const sheet = await pdf.getPage(n)
         const canvas = document.createElement('canvas')
         try {
@@ -351,7 +357,7 @@ export async function detectLayout(
               const file = new File([await toImage(thumb)], n + '.png', { type: 'image/png' })
               thumb.width = thumb.height = 0
               screens.push({ area: f.area, count: f.cards.length, file })
-            }
+            } else scans.push(scanPage(canvas, n))
             continue
           }
           snapRegions(
@@ -365,6 +371,7 @@ export async function detectLayout(
           sheet.cleanup()
         }
       }
+      if (scans.length && !screens.length) applyScans(layout, scans)
       if (screens.length) {
         // Only the short header needs OCR. Keep stems, options and figures as original pixels.
         const { recognizePages } = await import('./ocr.ts')
@@ -402,6 +409,44 @@ export async function detectLayout(
     return layout
   } finally {
     await task.destroy()
+  }
+}
+export function applyScans(layout: Layout, scans: ScanPage[]) {
+  const marked = scans.filter((s) => s.marked).length
+  if (marked && ((marked >= 2 && marked >= scans.length / 3) || !scans.some((s) => s.regions.length))) {
+    layout.skipReason =
+      '温馨提示：检测到大面积彩色笔迹或批改痕迹，暂不支持可靠自动切题。建议换用干净原卷，也可手动框选。'
+    return
+  }
+  const regions = scans.flatMap((s) => s.regions)
+  if (!regions.length) return
+  const order = printedOrder(scans)
+  const covered = new Set(regions.map((r) => r.page))
+  layout.warnings = [
+    order
+      ? '按扫描图像切题，请核对题型和切边。'
+      : '按图像位置切题，题号暂按页面顺序排列，请对照原卷核对题号、题型和切边。',
+  ]
+  for (let i = 1; i <= layout.pages; i++)
+    if (!covered.has(i)) layout.warnings.push('第 ' + i + ' 页未自动定位，请对照原件框选')
+  let i = 0
+  for (const scan of scans) {
+    for (const region of scan.regions) {
+      layout.cuts.push({
+        regions: [region],
+        number: order?.[i] ?? i + 1,
+        section: '',
+        kind: scan.ruled && scan.regions.length >= 3 ? '填空题' : '解答题',
+        count: 4,
+        points: 0,
+        text: '',
+      })
+      i++
+    }
+  }
+  if (order?.some((n, i) => n !== i + 1)) {
+    layout.cuts.sort((a, b) => a.number - b.number)
+    layout.warnings.push('原卷页序与题号顺序不同，已按识别到的题号排列，请核对。')
   }
 }
 export function layoutScan(file: File, layout: Layout, title: string, subject: string): Scan {
@@ -446,7 +491,7 @@ export function layoutScan(file: File, layout: Layout, title: string, subject: s
     questions,
     notices: [],
     failed: 0,
-    skipped: questions.length ? '' : '请先框选题目',
+    skipped: questions.length ? '' : layout.skipReason || '请先框选题目',
     risk: [...layout.warnings, ...layoutIssues(layout)],
   }
 }

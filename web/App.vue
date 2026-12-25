@@ -546,7 +546,7 @@ function launch(
   const run = crypto.randomUUID()
   if (!browse) prefer('mode', immersive.value ? 'sheet' : 'instant')
   const sheet = !browse && immersive.value
-  void move(
+  const opened = move(
     {
       initialArchive,
       key: run,
@@ -562,32 +562,35 @@ function launch(
     true,
   )
   minutes.value = 0
+  return opened
 }
-async function tourPaper(read = false) {
+
+// Keep one practice and one reading session, even when stepping backwards.
+const tourRuns: Partial<Record<Session['mode'], string>> = {}
+async function visitTour(screen: 'home' | 'practice' | 'reading' | 'review') {
+  if (!demo) return false
+  await refresh()
   const paper = data.value.papers.find((p) => p.id === sampleId.value)
-  if (!paper || !demo) return
+  if (!paper) return false
   const qs = data.value.questions.filter((q) => q.paperId === paper.id)
-  if (read) {
-    const run = active.value?.run
-    await refresh()
-    return launch(qs, paper.title, '浏览', true, run)
+  const index = qs.findIndex((q) => q.no === 4)
+  if (index < 0) return false
+  if (screen === 'home' || screen === 'review') {
+    go(screen === 'home' ? 0 : 2)
+    if (screen === 'review' && !qs[index].favorite) filter.value = 1
+    return true
   }
-  immersive.value = false
-  launch(
-    qs,
-    paper.title,
-    '按卷',
-    false,
-    undefined,
-    Math.max(
-      0,
-      qs.findIndex((q) => q.no === 4),
-    ),
-  )
-}
-function tourReview(target: number, unsure: boolean) {
-  go(target)
-  if (unsure) filter.value = 1
+  const read = screen === 'reading'
+  const mode = read ? '浏览' : '练习'
+  const previous = [active.value, ...data.value.paused].find((s) => s && s.run === tourRuns[mode])
+  if (previous) await move({ ...previous, index })
+  else {
+    immersive.value = false
+    await launch(qs, paper.title, read ? '浏览' : '按卷', read, read ? tourRuns.练习 : undefined, index)
+  }
+  if (!view.value || active.value?.mode !== mode) return false
+  tourRuns[mode] = active.value.run
+  return true
 }
 function random(qs: Question[], name: string) {
   launch(qs, name, '随机')
@@ -681,12 +684,9 @@ function resetSearch() {
     <DemoGuide
       v-if="demo && connected"
       :data="data"
-      :view="view"
-      :page="page"
       :sample-id="sampleId"
-      @practice="tourPaper()"
-      @read="tourPaper(true)"
-      @review="tourReview"
+      :visit="visitTour"
+      @act="(action) => practice?.tourAction(action)"
     />
     <aside
       v-else-if="alternate && connected"

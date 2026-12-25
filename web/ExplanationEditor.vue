@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InlineFigures from './InlineFigures.vue'
 import { ref, computed } from 'vue'
 import { ClipboardCopy, PenLine, Check } from 'lucide-vue-next'
 import type { Question } from './model.ts'
@@ -26,6 +27,7 @@ const prompt = computed(() => {
         ' 题。以下文字可能不完整，未看到原图请先索取。'
       : '',
     q.kind + ' · ' + q.stem,
+    q.figures ? '题目含 Word 图片或公式，未看到原图请先索取。' : '',
     ...q.options.map((v, i) => labels(q)[i] + '. ' + v),
     q.answer ? '已有参考答案 ' + q.answer : '没有参考答案',
     q.note,
@@ -114,7 +116,9 @@ async function save() {
         <button class="btn" @click="editing = false">取消</button>
       </div>
     </template>
-    <p v-else-if="question.explanation" class="pre">{{ question.explanation }}</p>
+    <p v-else-if="question.explanation" class="pre">
+      <InlineFigures :text="question.explanation" :figures="question.figures" />
+    </p>
     <p v-else class="muted">还没有解析。可在这里添加，也可到「答案与解析」批量补充。</p>
   </div>
 </template>

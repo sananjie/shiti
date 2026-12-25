@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InlineFigures from './InlineFigures.vue'
 import type { Question } from './model.ts'
 import InkPad from './InkPad.vue'
 import type { Stroke, Margins } from './study.ts'
@@ -43,7 +44,7 @@ defineProps<{
       <Fragment :id="q.originalId" :area="r" :file="file" />
     </InkPad>
   </div>
-  <div v-else class="pre stem">{{ q.stem }}</div>
+  <div v-else class="pre stem"><InlineFigures :text="q.stem" :figures="q.figures" /></div>
 </template>
 <style scoped>
 .source-stem {

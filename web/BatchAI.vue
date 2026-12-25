@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InlineFigures from './InlineFigures.vue'
 import { computed, ref, watch, nextTick, shallowRef } from 'vue'
 import { Download, FileInput, ArrowRight, ChevronDown, X, Check, CircleAlert } from 'lucide-vue-next'
 import { type Snapshot, accept } from './db.ts'
@@ -415,8 +416,10 @@ async function save() {
               <b>{{ r.explainOnly ? '已有答案' : '建议答案' }} {{ r.answer }}</b>
             </div>
             <p v-if="r.caution" class="warning"><CircleAlert :size="16" /> {{ r.caution }}</p>
-            <p class="pre">{{ r.q.stem }}</p>
-            <div class="pre" v-for="(o, i) in r.q.options" :key="i">{{ labels(r.q)[i] }}. {{ o }}</div>
+            <p class="pre"><InlineFigures :text="r.q.stem" :figures="r.q.figures" /></p>
+            <div class="pre" v-for="(o, i) in r.q.options" :key="i">
+              {{ labels(r.q)[i] }}. <InlineFigures :text="o" :figures="r.q.figures" />
+            </div>
             <p class="pre explanation" v-if="r.explanation">{{ r.explanation }}</p>
           </article>
           <div v-if="filtered.length > pageSize" class="split">

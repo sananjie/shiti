@@ -52,6 +52,7 @@ export function newDraft(p: Paper, qs: Question[], block?: UnreadBlock): Questio
     ? body.split(/^[ \t]*[A-H](?:[.、．:：)）][ \t]*|[ \t]+(?=\S)|[ \t]*$)/gm)
     : [body]
   return {
+    figures: block?.figures,
     paperId: p.id,
     id: '',
     no,

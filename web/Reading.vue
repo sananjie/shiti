@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InlineFigures from './InlineFigures.vue'
 import TraceView from './TraceView.vue'
 import ScratchPad from './ScratchPad.vue'
 import { preference, prefer } from './preferences.ts'
@@ -463,9 +464,8 @@ onBeforeUnmount(() => {
               !q.answer.split(',').includes(label),
           }"
         >
-          <b v-if="q.kind !== '判断题'">{{ label }}</b><span class="pre">{{
-            q.options[j] || label
-          }}</span>
+          <b v-if="q.kind !== '判断题'">{{ label }}</b>
+          <span class="pre"><InlineFigures :text="q.options[j] || label" :figures="q.figures" /></span>
           <Check
             :size="16"
             v-if="refAnswer && reveal.has(q.id) && q.answer.split(',').includes(label)"
@@ -521,7 +521,8 @@ onBeforeUnmount(() => {
       />
       <div v-if="reveal.has(q.id) && (refAnswer || explanation)" class="result">
         <p v-if="refAnswer && q.answer" class="written-answer">
-          参考答案 <b>{{ q.answer }}</b> · {{ q.source === '已核对' ? 'AI 生成，已人工核对' : q.source }}
+          参考答案 <b><InlineFigures :text="q.answer" :figures="q.figures" /></b> ·
+          {{ q.source === '已核对' ? 'AI 生成，已人工核对' : q.source }}
         </p>
         <p v-else-if="refAnswer">暂无参考答案，可在「答案与解析」补充。</p>
         <small v-if="a && a.key !== q.answer"

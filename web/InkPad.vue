@@ -266,7 +266,7 @@ const paths = computed(() => (preview.value || current.value).map((l) => ({ l, d
 <template>
   <div class="ink-pad" :class="{ overlay }">
     <div class="row wrap" v-if="overlay && !readonly">
-      <button class="link" @click="closeTools">
+      <button class="link" :data-tour-done="editing ? '' : undefined" @click="closeTools">
         <component :is="editing ? Check : PenLine" />{{ editing ? '完成批注' : '题面批注' }}
       </button>
       <button

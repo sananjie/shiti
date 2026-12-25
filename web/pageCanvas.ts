@@ -9,6 +9,35 @@ let queue = Promise.resolve()
 export function releasePages() {
   recent.clear()
 }
+
+// Some tablet browsers can display a PNG but lack the bitmap decoder API.
+// A data URL also works under the local server's image CSP.
+export async function drawPicture(file: Blob, canvas: HTMLCanvasElement, limit: number) {
+  let image: ImageBitmap | HTMLImageElement
+  try {
+    image = await createImageBitmap(file)
+  } catch {
+    image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const reader = new FileReader()
+      const img = new Image()
+      reader.onerror = img.onerror = () => reject(Error('图片解码失败'))
+      img.onload = () => resolve(img)
+      reader.onload = () => {
+        img.src = String(reader.result)
+      }
+      reader.readAsDataURL(file)
+    })
+  }
+  try {
+    const scale = Math.min(1, limit / Math.max(image.width, image.height))
+    canvas.width = Math.round(image.width * scale)
+    canvas.height = Math.round(image.height * scale)
+    canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+  } finally {
+    if ('close' in image) image.close()
+  }
+}
+
 export function renderPage(id: string, page: number, file?: File) {
   const key = id + ':' + page
   const old = recent.get(key)
@@ -39,12 +68,7 @@ export function renderPage(id: string, page: number, file?: File) {
         await task.destroy()
       }
     } else {
-      const img = await createImageBitmap(new Blob([bytes]))
-      const scale = Math.min(1, 3000 / Math.max(img.width, img.height))
-      canvas.width = Math.ceil(img.width * scale)
-      canvas.height = Math.ceil(img.height * scale)
-      canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
-      img.close()
+      await drawPicture(new Blob([bytes]), canvas, 3000)
     }
     return canvas
   })

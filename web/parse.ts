@@ -60,7 +60,12 @@ export async function scan(input: InputText): Promise<Scan> {
     .replace(/[\uFEFF\u200e\u200f\u200b]/g, '')
     .replace(/\u00a0/g, ' ')
     .trim()
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  // Two formula sheets can have identical surrounding text and different images.
+  const source =
+    input.figures && input.files?.[0]
+      ? await input.files[0].arrayBuffer()
+      : new TextEncoder().encode(input.figures ? text + JSON.stringify(input.figures) : text)
+  const bytes = await crypto.subtle.digest('SHA-256', source)
   const id = Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0'))
     .join('')
     .slice(0, 24)
@@ -68,12 +73,10 @@ export async function scan(input: InputText): Promise<Scan> {
     ? { head: '', blocks: tableBlocks(input.rows) }
     : textBlocks(text)
   const title =
-    input.title ||
-    (input.ocr === 'recognized' ? '' : head.split('\n')[0]?.trim()) ||
-    file.replace(/\.[^.]+$/, '')
+    input.title || (input.pasted ? head.split('\n')[0]?.trim() : '') || file.replace(/\.[^.]+$/, '')
   const paper: Scan['paper'] = {
     id,
-    title: headings.length ? title : input.title || file,
+    title: title || file,
     subject: input.subject?.trim() || subjectName(path),
     file,
     added: Date.now(),
@@ -119,6 +122,10 @@ export async function scan(input: InputText): Promise<Scan> {
   const numbers = new Set<number>()
   for (const [i, h] of headings.entries()) {
     const { no, row, raw, body: block } = h
+    const tags = input.figures && raw.match(/〔图\d+〕/g)?.filter((tag) => input.figures![tag])
+    const figures = tags?.length
+      ? Object.fromEntries(tags.map((tag) => [tag, input.figures![tag]]))
+      : undefined
     const match = row
       ? undefined
       : block.match(/^(?:正确答案|参考答案|答案)\s*[:：]\s*(?:填空1\s*[:：]\s*)?([^\n]+)/m)
@@ -173,6 +180,7 @@ export async function scan(input: InputText): Promise<Scan> {
         row?.explanation ??
         (block.match(/^(?:答案|试题|题目)?解析[ \t]*[:：]\s*([\s\S]+)/m)?.[1].trim() || '')
       const q: Question = {
+        figures,
         id: id + '-' + no,
         paperId: id,
         no,
@@ -193,7 +201,8 @@ export async function scan(input: InputText): Promise<Scan> {
       }
       const notes: string[] = []
       if (inferred && !key) notes.push('未标明题型，已推断为' + kind + '，请核对')
-      if (/如[下上]?图|图中|下图|下表/.test(stem)) notes.push('题目可能缺图或表')
+      if ((!figures && /如[下上]?图|图中|下图|下表/.test(stem)) || raw.includes('〔图片未读取〕'))
+        notes.push('题目可能缺图或表')
       if (hasLetter(stem)) notes.push(letterWarning)
       if (/填空2\s*[:：]/.test(block)) notes.push('多空题，请人工核对')
       else
@@ -228,6 +237,7 @@ export async function scan(input: InputText): Promise<Scan> {
       out.failed++
       const reason = e instanceof Error ? e.message : '内容无法识别'
       paper.pending!.push({
+        figures,
         key: 'failed-' + i,
         no: Number.isSafeInteger(no) && no > 0 ? no : i + 1,
         kind: kind || '未标题型',

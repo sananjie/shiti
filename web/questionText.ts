@@ -145,7 +145,15 @@ export function textBlocks(text: string) {
       fenced || (current && subjective(current.kind) && /^\s*[-+*>]\s+/.test(original))
         ? original
         : cleanLine(original)
-    const part = !fenced && line.trim().match(section)
+    const part =
+      !fenced &&
+      line
+        .trim()
+        .replace(
+          /^(?:[一二三四五六七八九十]+[.、．]\s*)(?:解答下列各题|应用题或证明题)(?=[（(]|$)/,
+          '解答题',
+        )
+        .match(section)
     if (part) {
       if (current && !current.body.trim() && !current.kind) {
         current.kind = alias(part[1])

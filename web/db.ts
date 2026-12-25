@@ -14,7 +14,7 @@ import { IDBFactory as MemoryFactory, IDBKeyRange as MemoryRange } from 'fake-in
 import Dexie, { type Table } from 'dexie'
 import { autoCollect } from './mistakes.ts'
 import type { Question, Paper, Attempt, Session, Scan, Proposal } from './model.ts'
-import { grade, normalize, types, written } from './model.ts'
+import { grade, isFigure, normalize, types, written, type Figures } from './model.ts'
 import { currentNote, correct, type Correction } from './review.ts'
 
 // Dexie immediately retries UnknownError several times. Only suppress repeats
@@ -472,6 +472,15 @@ function valid(condition: unknown): asserts condition {
   if (!condition) throw Error('备份结构或题目关联无效，原数据已保留')
 }
 const str = (v: unknown) => typeof v === 'string'
+function validFigures(figures?: Figures) {
+  return (
+    figures === undefined ||
+    (figures &&
+      typeof figures === 'object' &&
+      !Array.isArray(figures) &&
+      Object.entries(figures).every(([key, f]) => /^〔图\d+〕$/.test(key) && isFigure(f)))
+  )
+}
 export function checkBackup(raw: string, materials = new Set<string>()): Snapshot {
   const data: Snapshot = JSON.parse(raw)
   valid(data?.format === 'shiti-1' && [data.papers, data.questions, data.attempts].every(Array.isArray))
@@ -492,7 +501,11 @@ export function checkBackup(raw: string, materials = new Set<string>()): Snapsho
       p.pending === undefined ||
         (Array.isArray(p.pending) &&
           p.pending.every(
-            (b) => b && Number.isInteger(b.no) && [b.key, b.kind, b.raw, b.reason].every(str),
+            (b) =>
+              b &&
+              Number.isInteger(b.no) &&
+              [b.key, b.kind, b.raw, b.reason].every(str) &&
+              validFigures(b.figures),
           )),
     )
     if (p.originals !== undefined)
@@ -506,7 +519,8 @@ export function checkBackup(raw: string, materials = new Set<string>()): Snapsho
   for (const q of data.questions) {
     valid(q && papers.has(q.paperId) && str(q.id) && q.id && !qs.has(q.id) && types.includes(q.kind))
     valid(
-      (q.raw === undefined || str(q.raw)) &&
+      validFigures(q.figures) &&
+        (q.raw === undefined || str(q.raw)) &&
         (q.explanationSource === undefined ||
           ['原卷', '手动', 'AI 已核对'].includes(q.explanationSource)),
     )

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import InlineFigures from './InlineFigures.vue'
 import { ref, computed, watch } from 'vue'
 import BatchAI from './BatchAI.vue'
 import AnswerFile from './AnswerFile.vue'
@@ -233,7 +234,8 @@ async function readFile(e: Event) {
             <details>
               <summary>查看待补题号与题干 <ChevronDown /></summary>
               <p v-for="q in list" :key="q.id" class="pre">
-                {{ q.no }}. {{ q.stem }} <b v-if="explain">参考答案 {{ q.answer }}</b>
+                {{ q.no }}. <InlineFigures :text="q.stem" :figures="q.figures" />
+                <b v-if="explain">参考答案 <InlineFigures :text="q.answer" :figures="q.figures" /></b>
               </p>
             </details>
           </template>
@@ -280,8 +282,10 @@ async function readFile(e: Event) {
               ><input type="checkbox" v-model="r.selected" :disabled="busy" /> 第 {{ r.q.no }} 题 ·
               {{ explain ? '已有' : ai ? 'AI 参考' : '录入' }}答案 {{ r.answer }}</label
             >
-            <p class="pre">{{ r.q.stem }}</p>
-            <p v-for="(o, i) in r.q.options" :key="i">{{ labels(r.q)[i] }}. {{ o }}</p>
+            <p class="pre"><InlineFigures :text="r.q.stem" :figures="r.q.figures" /></p>
+            <p v-for="(o, i) in r.q.options" :key="i">
+              {{ labels(r.q)[i] }}. <InlineFigures :text="o" :figures="r.q.figures" />
+            </p>
             <p v-if="r.explanation" class="pre">{{ r.explanation }}</p>
           </article>
           <button
