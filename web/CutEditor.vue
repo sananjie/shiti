@@ -427,13 +427,13 @@ function apply() {
 .sample {
   height: clamp(290px, 54dvh, 760px);
   overflow: auto;
-  border-radius: 12px;
+  border-radius: var(--radius);
   border: 1px solid var(--line);
-  background: #ebf0ed;
+  background: var(--surface-subtle);
   overscroll-behavior: contain;
 }
 .sample {
-  background: white;
+  background: var(--surface);
   padding: 12px;
   align-content: start;
 }
@@ -447,14 +447,14 @@ function apply() {
 }
 .box {
   position: absolute;
-  border: 1px solid #18746060;
-  background: #08785308;
+  border: 1px solid color-mix(in srgb, var(--green) 45%, transparent);
+  background: color-mix(in srgb, var(--green) 6%, transparent);
 }
 .box:hover,
 .chosen {
   outline: 2px solid var(--green);
   outline-offset: -1px;
-  background: #11977513;
+  background: color-mix(in srgb, var(--green) 14%, transparent);
 }
 .grip {
   position: absolute;
@@ -485,7 +485,7 @@ function apply() {
   padding: 4px;
 }
 .part.picked {
-  border-color: #c8e5da;
+  border-color: var(--green);
 }
 @media (max-width: 760px) {
   .columns {

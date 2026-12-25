@@ -113,14 +113,15 @@ function start() {
   max-height: 44dvh;
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 section + section {
   border-top: 1px solid var(--line);
 }
 .subject-pick {
   justify-content: space-between;
-  background: #f5f9f6;
+  background: var(--surface-subtle);
   padding: 13px 16px;
   font-weight: 600;
 }

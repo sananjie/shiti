@@ -642,13 +642,10 @@ main.shell {
     .side,
     .card,
     .sample,
-    .raw-source,
     .preview-key,
     .study .panel,
     .batch-row,
-    .sort-row,
     .ai-item,
-    .batch-tools,
     .reading-list article
   ) {
   background-color: var(--surface);
@@ -656,7 +653,7 @@ main.shell {
   border-color: var(--line);
 }
 :root[data-palette='夜间']
-  :is(input:not([type='checkbox']):not([type='file']), textarea, select, .search, .numbers button, .number) {
+  :is(input:not([type='checkbox']):not([type='file']), textarea, select, .numbers button, .number) {
   background-color: var(--surface-raised);
   color: var(--ink);
   border-color: var(--line-strong);
@@ -684,27 +681,21 @@ main.shell {
     .drop-zone,
     .chip,
     .segments,
-    .soft,
     .notice,
     .paperlink,
     .reading-toolbar,
     .filters,
     .clean-summary,
     .result,
-    .option.selected,
     .row-trigger,
-    .delete-summary,
     .ai-preview,
-    .review-footer,
-    .warning-list,
-    .source,
-    .fileline,
     .asset:hover,
     .progress,
     .format-help,
-    .scan-option,
-    .heading .search,
-    .questions-table
+    .questions-table,
+    .raw-source,
+    .sort-row,
+    .batch-tools
   ) {
   background-color: var(--surface-subtle);
   color: var(--ink);
@@ -715,7 +706,7 @@ main.shell {
   color: var(--ok-ink);
   border-color: var(--ok-line);
 }
-:root[data-palette='夜间'] :is(.option.selected, .soft) {
+:root[data-palette='夜间'] :is(.option.selected:not(.correct, .bad), .soft) {
   background-color: var(--mint);
   color: var(--green);
   border-color: rgba(125, 176, 150, 0.3);
@@ -788,7 +779,7 @@ main.shell {
   background: var(--surface-subtle);
   color: var(--muted);
 }
-:root[data-palette='夜间'] .option.selected b,
+:root[data-palette='夜间'] .option.selected:not(.bad) b,
 :root[data-palette='夜间'] .option.correct b {
   background: var(--green);
   color: var(--on-primary);
@@ -828,7 +819,7 @@ main.shell {
   :is(
     .directory-links button:hover,
     .directory-links button[aria-pressed='true'],
-    .option:hover:not(:disabled),
+    .option:hover:not(:disabled):not(.correct, .bad),
     .icon-btn:hover,
     .local,
     .review,
@@ -840,42 +831,19 @@ main.shell {
   color: var(--ink);
 }
 :root[data-palette='夜间'] .numbers button.miss {
-  background: #702e28;
-  color: white;
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+  border-color: var(--bad-line);
 }
 :root[data-palette='夜间'] .numbers button.pending {
-  background: #634822;
-  color: #ffdc9d;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border-color: var(--warn-line);
 }
 :root[data-palette='夜间'] .numbers button.done {
-  background: #176c55;
-  color: white;
-}
-:root[data-palette='纸张']
-  :is(
-    .modal,
-    .search,
-    .segments button.active,
-    .empty,
-    .review-index,
-    .import-controls,
-    .batch-list,
-    .batch-row,
-    .sample
-  ) {
-  background: #fffaf0;
-}
-:root[data-palette='纸张']
-  :is(.segments, .soft, .option.selected, .option.correct, .report, .result, .sort-row) {
-  background-color: #f2e5cc;
-  color: var(--ink);
-}
-:root[data-palette='纸张'] .primary {
-  background: #805721;
-  color: white;
-}
-:root[data-palette='纸张'] .primary.danger {
-  background: #ac392f;
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+  border-color: var(--ok-line);
 }
 @media (max-width: 550px) {
   .practice-head {
@@ -1476,7 +1444,7 @@ details {
   .library-heading .btn:not(.library-random) {
     background: transparent;
     border: 0;
-    color: #50675d;
+    color: var(--muted);
     padding-inline: 3px;
   }
   .library-heading .btn svg {

@@ -388,7 +388,7 @@ async function save() {
   color: var(--green);
   width: 38px;
   height: 38px;
-  border-radius: 9px;
+  border-radius: var(--radius);
 }
 .file-icon svg {
   width: 19px;

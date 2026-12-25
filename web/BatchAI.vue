@@ -456,7 +456,7 @@ label {
   width: 25px;
   height: 25px;
   font-size: 13px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   background: var(--mint);
   color: var(--green);
 }
@@ -509,7 +509,7 @@ label {
   cursor: pointer;
 }
 .input-files:focus-within {
-  outline: 3px solid #77cdb5;
+  outline: 2.5px solid var(--focus);
 }
 .file-tags button {
   max-width: 100%;
@@ -521,7 +521,7 @@ label {
   top: 0;
   z-index: 1;
   padding: 12px 0;
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .batch-confirm .link {
@@ -532,12 +532,13 @@ label {
   overflow-wrap: anywhere;
 }
 .review {
-  background: #f6f9f7;
+  background: var(--surface-subtle);
   color: var(--ink);
   border: 1px solid var(--line);
 }
 .review:has(:checked) {
-  border-color: #75b79e;
+  border-color: var(--green);
+  background: var(--mint);
 }
 .review .split b {
   color: var(--green);

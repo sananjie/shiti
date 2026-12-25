@@ -253,9 +253,9 @@ onBeforeUnmount(() => {
   overflow: auto;
   max-height: calc(88dvh - 215px);
   overscroll-behavior: contain;
-  background: #f2f5f3;
+  background: var(--surface-subtle);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--radius);
 }
 .surface {
   position: relative;
