@@ -18,6 +18,8 @@ const mime = {
   '.ttf': 'font/ttf',
   '.pfb': 'application/octet-stream',
   '.pdf': 'application/pdf',
+  '.png': 'image/png',
+  '.json': 'application/json',
   '.txt': 'text/plain',
   '.gz': 'application/octet-stream',
 }
@@ -76,7 +78,7 @@ const server = createServer(async (req, res) => {
     }
     const path = url === '/' ? '/index.html' : url
     if (
-      !/^\/assets\/demo\/(?:paper\.pdf|quiz\.txt|key\.txt)$/.test(path) &&
+      !/^\/assets\/demo\/(?:paper\.pdf|quiz\.txt|key\.txt|layout\.json|page-\d+\.png)$/.test(path) &&
       !/^\/assets\/standard_fonts\/[\w-]+\.(?:ttf|pfb)$/.test(path) &&
       !/^\/(?:index\.html|icon\.svg|assets\/ocr\/(?:(?:worker|core|tesseract-core-(?:simd-)?lstm\.wasm)\.js|(?:chi_sim|eng)\.traineddata\.gz)|assets\/cmaps\/[\w-]+\.bcmap|assets\/[\w-]+\.(?:js|css|svg))$/.test(
         path,

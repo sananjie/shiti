@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { suggestSplit } from './recognition.ts'
 import QuestionStem from './QuestionStem.vue'
-import { computed, ref, shallowRef, nextTick } from 'vue'
+import { computed, ref, shallowRef, nextTick, toRaw } from 'vue'
+import InlineFigures from './InlineFigures.vue'
 import { Plus, Check, X, AlertCircle, ArrowLeft, CircleCheck, Files, Pencil } from 'lucide-vue-next'
 import { types, subjective, type Paper, type Question, type UnreadBlock } from './model.ts'
 import { currentNote, newDraft, countWarning, mismatch, type Correction } from './review.ts'
@@ -150,6 +151,7 @@ async function save() {
     await props.commit({
       question: {
         ...d,
+        figures: toRaw(d.figures),
         ...(d.regions ? { regions: d.regions.map((r) => ({ ...r })) } : {}),
         options: [...d.options],
         note: resolved.value ? '' : d.note,
@@ -285,16 +287,24 @@ async function save() {
                   {{ draft.points ? ' · ' + draft.points + ' 分' : '' }}</small
                 >
                 <QuestionStem v-if="draft.regions" :q="draft" :file="originalFile" />
-                <p v-else class="pre">{{ draft.stem || '请填写题干' }}</p>
+                <p v-else class="pre">
+                  <InlineFigures :text="draft.stem || '请填写题干'" :figures="draft.figures" />
+                </p>
                 <template v-if="isChoice && !draft.regions">
                   <div v-for="(o, i) in draft.options" :key="i" class="preview-option">
-                    <b>{{ String.fromCharCode(65 + i) }}</b><span class="pre">{{ o || '未填写' }}</span>
+                    <b>{{ String.fromCharCode(65 + i) }}</b><span class="pre"
+                      ><InlineFigures :text="o || '未填写'" :figures="draft.figures"
+                    /></span>
                   </div>
                 </template>
                 <p class="preview-key">
-                  参考答案　<b>{{ draft.answer || '待补充' }}</b>
+                  参考答案　<b
+                    ><InlineFigures :text="draft.answer || '待补充'" :figures="draft.figures"
+                  /></b>
                 </p>
-                <p class="pre" v-if="draft.explanation">{{ draft.explanation }}</p>
+                <p class="pre" v-if="draft.explanation">
+                  <InlineFigures :text="draft.explanation" :figures="draft.figures" />
+                </p>
               </div>
             </div>
             <form class="stack" @input="changed" @submit.prevent="save">

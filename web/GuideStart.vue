@@ -32,7 +32,7 @@ async function addSample() {
 <template>
   <section class="stack introduction">
     <h2>新手指南</h2>
-    <p>用一份《微积分与大学物理》试卷，试试从做题到复习的全过程。</p>
+    <p>点「下一步」看完整演示，或在高亮区域亲自操作。每一步都可以回看、跳过。</p>
     <ol>
       <li>
         <BookOpen />
@@ -58,7 +58,10 @@ async function addSample() {
       <button class="btn" :disabled="busy" @click="addSample">
         {{ busy ? '正在准备示例…' : '将示例卷加入我的题库' }}
       </button>
-      <small>只加入 12 道题和解析，不带入体验记录。PDF 加载失败时使用文字版。</small>
+      <small
+        >只加入 12 道题和解析，不带入体验记录。PDF
+        无法解析时优先使用原卷图片，图片也不可用时使用文字版。</small
+      >
     </template>
     <p v-if="message" class="warning" role="status">{{ message }}</p>
   </section>

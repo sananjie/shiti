@@ -944,7 +944,7 @@ function resetReport() {
               <button
                 class="primary wide"
                 :disabled="busy || !text.trim()"
-                @click="load(async () => [{ path: '粘贴试卷.txt', text }])"
+                @click="load(async () => [{ path: '粘贴试卷.txt', text, pasted: true }])"
               >
                 识别试题
               </button>
@@ -1072,8 +1072,14 @@ function resetReport() {
           v-show="s.files?.[0] && layouts.has(s.files[0]) && !isDuplicate(s)"
           class="split wrap"
         >
-          <span
-            >{{ s.paper.title }} · {{ s.questions.length }} 题
+          <span>
+            {{ s.paper.title }} · {{ s.questions.length }} 题
+            <span
+              v-if="!s.questions.length && s.files?.[0] && layouts.get(s.files[0])?.skipReason"
+              class="warning"
+            >
+              · 笔迹较多，建议换用干净原卷
+            </span>
             <small v-if="s.files?.[0]">{{ sectionSummary(layouts.get(s.files[0])) }}</small>
           </span>
           <button class="btn" @click="cutAt(index)">对照原卷与调整切题</button>

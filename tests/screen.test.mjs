@@ -8,6 +8,33 @@ import { scan } from '../web/parse.ts'
 import { newDraft, correct } from '../web/review.ts'
 import { grade } from '../web/model.ts'
 import { saveScans, snapshot, checkBackup } from '../web/db.ts'
+import { scanPage } from '../web/scanLayout.ts'
+import { applyScans, layoutScan } from '../web/layout.ts'
+
+test('扫描原卷 · 按缩进保留续行，密集彩色批改提示换卷，仍可手动框选', () => {
+  const width = 500,
+    height = 640
+  const data = new Uint8ClampedArray(width * height * 4).fill(255)
+  const canvas = { width, height, getContext: () => ({ getImageData: () => ({ data }) }) }
+  function rect(x, y, w, h, color = [0, 0, 0]) {
+    for (let i = y; i < y + h; i++) for (let j = x; j < x + w; j++) data.set(color, (i * width + j) * 4)
+  }
+  for (const y of [40, 150, 260]) {
+    rect(20, y, 9, 16)
+    rect(45, y, 300, 16)
+    rect(45, y + 32, 220, 16)
+  }
+  const page = scanPage(canvas, 1)
+  assert.equal(page.regions.length, 3)
+  assert.ok(page.regions.every((r) => r.h * height >= 48 && r.h * height < 110))
+  for (let y = 0; y < height; y += 10) rect(110, y, 28, 8, [200, 20, 20])
+  const layout = { id: 'test', cuts: [], pages: 1, expected: 0, warnings: [] }
+  applyScans(layout, [scanPage(canvas, 1)])
+  const file = new File([], 'sample.pdf')
+  assert.match(layoutScan(file, layout, 'test', 'test').skipped, /笔迹/)
+  layout.cuts.push({ regions: [page.regions[0]], number: 1, kind: '解答题' })
+  assert.equal(layoutScan(file, layout, 'test', 'test').skipped, '')
+})
 
 const phone = (lines) => '08:18 Ci 4 和 Ed\n《 测试 nes\nAL L7L7 品\n' + lines + '\nA v 下一题'
 const run = (lines, single = false) =>

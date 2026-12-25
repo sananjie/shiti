@@ -32,7 +32,7 @@ test('普通试卷 · 按分节和题号识别，保留原文并区分行内选�
     '参考答案：3',
   ].join('\n')
   const [s] = await read(new File([text], '期中.MD'))
-  assert.equal(s.paper.title, '期中测试')
+  assert.equal(s.paper.title, '期中')
   assert.deepEqual(
     s.questions.map((q) => q.answer),
     ['A', 'A,C', '正确', '3'],
@@ -83,11 +83,32 @@ test('DOCX · 跨格式文字、段落、自动编号、图片提示', async () 
         '<w:numbering xmlns:w="word">' + fmt(1, 'decimal') + fmt(2, 'upperLetter') + '</w:numbering>',
     }),
   )
-  assert.equal(s.paper.title, '例题')
+  assert.equal(s.paper.title, '讲义')
   assert.equal(s.questions[0].points, 2)
   assert.equal(s.questions[0].answer, 'A')
   assert.deepEqual(s.questions[0].options, ['行星', '恒星'])
   assert.match(s.warnings[0], /图片/)
+})
+test('DOCX · 题干和选项保留内嵌图片，文件名优先于装订栏', async () => {
+  const [s] = await read(
+    doc('期末.数学.docx', {
+      'word/document.xml':
+        '<w:document xmlns:w="word" xmlns:a="drawing" xmlns:r="relationships" xmlns:v="vml"><w:body>' +
+        '<w:p><w:t>学号：____ 装订线</w:t></w:p>' +
+        '<w:p><w:t>1.单选题 如图</w:t><w:drawing><a:blip r:embed="rId1"/></w:drawing></w:p>' +
+        '<w:p><w:t>A. </w:t><v:imagedata r:id="rId1"/></w:p>' +
+        '<w:p><w:t>B. </w:t><a:blip r:embed="rId2"/></w:p></w:body></w:document>',
+      'word/_rels/document.xml.rels':
+        '<Relationships><Relationship Id="rId1" Target="media/image1.png"/>' +
+        '<Relationship Id="rId2" TargetMode="External" Target="https://example.test/blocked.png"/></Relationships>',
+      'word/media/image1.png': 'image bytes',
+    }),
+  )
+  assert.equal(s.paper.title, '期末.数学')
+  assert.equal(s.questions[0].stem, '如图〔图1〕')
+  assert.deepEqual(s.questions[0].options, ['〔图1〕', '〔图片未读取〕'])
+  assert.match(s.questions[0].figures['〔图1〕'].src, /^data:image\/png;base64,/)
+  assert.match(s.warnings.join(''), /无法按原样显示/)
 })
 test('PPTX · 数字页序、跨页选项与图片页提示', async () => {
   const slide = (...lines) =>
@@ -174,7 +195,7 @@ test('PDF · 实际读取文字层、空页提示和扫描件说明', async () =
     new File([pdf(['Quiz', '1. What is 1+1?', 'A. 2', 'B. 4'])], 'class.pdf'),
     new File([pdf([])], 'scan.pdf'),
   )
-  assert.equal(paper.paper.title, 'Quiz', paper.skipped)
+  assert.equal(paper.paper.title, 'class', paper.skipped)
   assert.deepEqual(paper.questions[0].options, ['2', '4'])
   assert.match(paper.warnings.join(''), /第 2 页/)
   assert.match(empty.skipped, /OCR/)

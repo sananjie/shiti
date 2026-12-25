@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import InlineFigures from './InlineFigures.vue'
 import ScratchPad from './ScratchPad.vue'
 import { useWriting } from './writing.ts'
 import { preference, prefer } from './preferences.ts'
+import { demo } from './workspace.ts'
 import StudyExtras from './StudyExtras.vue'
 import QuestionStem from './QuestionStem.vue'
 import MistakeAction from './MistakeAction.vue'
@@ -55,7 +57,21 @@ function requestLeave(proceed: () => void) {
   leaveError.value = ''
   leaving.value?.showModal()
 }
-defineExpose({ requestLeave })
+function tourAction(action: 'choose' | 'submit' | 'mark' | 'illustrate') {
+  if (!demo || sheet.value || busy.value) return
+  if (action === 'choose' && !given.value) pick(q.value.answer)
+  if (action === 'submit' && given.value && !opened.value) void send()
+  if (action === 'mark' && !q.value.favorite && !q.value.unsure) void mark('unsure')
+  // This ellipse belongs only to the sample velocity plot. Never replace a user's strokes.
+  if (action === 'illustrate' && q.value.no === 4 && !notes.value.get(q.value.id)?.overlays) {
+    const points = Array.from({ length: 49 }, (_, i) => {
+      const a = (i * Math.PI) / 24
+      return [0.474 + 0.09 * Math.cos(a), 0.786 + 0.147 * Math.sin(a)]
+    }).flat()
+    write(q.value.id, { overlays: [[{ tool: 'pen', color: '#c63433', size: 2.5, points }]] })
+  }
+}
+defineExpose({ requestLeave, tourAction })
 async function leave(pause: boolean) {
   if (busy.value || saving.value || savingInk.value || errors.value.size || failed.value) return
   busy.value = true
@@ -371,10 +387,13 @@ function state(key: string) {
           :disabled="!!row || busy || expired"
           :aria-pressed="state(label).selected"
         >
-          <b v-if="q.kind !== '判断题'">{{ label }}</b><span class="pre">{{
-            q.regions && q.options[i]?.startsWith('原卷选项 ') ? '' : q.options[i] || label
-          }}</span
-          ><Check v-if="state(label).correct" />
+          <b v-if="q.kind !== '判断题'">{{ label }}</b>
+          <span class="pre"
+            ><InlineFigures
+              :text="q.regions && q.options[i]?.startsWith('原卷选项 ') ? '' : q.options[i] || label"
+              :figures="q.figures"
+          /></span>
+          <Check v-if="state(label).correct" />
         </button>
       </div>
       <template v-else-if="subjective(q.kind)">
@@ -420,7 +439,8 @@ function state(key: string) {
           @refresh="emit('refresh', $event)"
         />
         <p v-if="q.answer" class="written-answer">
-          参考答案 <b>{{ q.answer }}</b> · {{ q.source === '已核对' ? 'AI 生成，已人工核对' : q.source }}
+          参考答案 <b><InlineFigures :text="q.answer" :figures="q.figures" /></b> ·
+          {{ q.source === '已核对' ? 'AI 生成，已人工核对' : q.source }}
         </p>
         <p v-else>这道题缺少标准答案，可前往「答案与解析」。</p>
         <ExplanationEditor :key="q.id" :question="q" @saved="emit('refresh', '已保存解析')" />
@@ -445,7 +465,13 @@ function state(key: string) {
           <ChevronLeft />上一题
         </button>
         <div class="row wrap">
-          <button v-if="!row && !sheet" class="primary" :disabled="!given.trim() || busy" @click="send">
+          <button
+            v-if="!row && !sheet"
+            data-tour-submit
+            class="primary"
+            :disabled="!given.trim() || busy"
+            @click="send"
+          >
             {{ subjective(q.kind) ? '提交解答' : q.answer ? '提交答案' : '记录作答' }}
           </button>
           <button

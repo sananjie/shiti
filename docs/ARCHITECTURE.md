@@ -15,7 +15,7 @@
 | `vite.config.mjs` | 本地开发、Vue 插件、PDF 字符映射、OCR worker 和语言包、构建路径 | 配置 `base: './'`，输出到根目录 `dist/`，保留旧产物。以最新 `dist/index.html` 引用的资源为准。 |
 | `local.mjs`、`启动拾题.cmd` | Windows 使用入口，Node 静态服务及可选的本机资料目录读取 | 仅监听 127.0.0.1 的 5186 端口。双击时若构建已存在会复用。 |
 | `web/readerStatus.ts` | 本机 PDF 导入连接检查、读取错误提示 | 仅稳定版地址在确认处理 PDF 前无缓存请求站点图标。PDF.js 从站点相对路径读取字符映射与标准字体。 |
-| `web/GuideStart.vue`、`web/DemoGuide.vue`、`web/sample.ts` | 指南、体验步骤、示例卷组装 | Vite 只映射 `output/pdf/` 下指定的三个原创文件到 `assets/demo/`，本机静态服务也按文件名放行。 |
+| `demoPages.mjs`、`web/GuideStart.vue`、`web/DemoGuide.vue`、`web/sample.ts` | 原卷预渲染、指南、体验步骤、示例卷组装 | Vite 只从 `output/pdf/` 读取三个指定的原创文件。构建和开发预览时由 Node 端 PDF.js 生成 `assets/demo/layout.json` 和各题目页 PNG。本机静态服务按文件名放行。 |
 | `.github/workflows/pages.yml` | 推送到 `main` 自动构建并部署，也可手动重发 `main` | 仅上传新构建的 `dist/`。线上页面没有本机目录接口，浏览器题库按来源隔离。 |
 | `pack-local.mjs`、`release/` | 构建 Windows 本机 ZIP，带运行时、页面资源和启动文件 | 包内没有个人题库。程序 ZIP 与数据备份 ZIP 用途完全不同。 |
 | `tests/*.test.mjs` | Node 内置测试、内存 IndexedDB、jsdom 页面流程 | 部分页面测试读取已构建文件。UI 改动后先构建。 |
@@ -25,7 +25,11 @@
 
 ## 2. 从页面追到逻辑
 
-`?demo=1` 在创建数据库前选定独立内存工作区，即使同时传入 `storage=files` 也不打开备用题库。示例模式的偏好存在内存，跳过文件持久化与未保存提醒。首次进入按需读取示例 TXT 和 PDF，以题号、题型、选项数校验对应关系。PDF 不可用时只使用文字卷。引导通过练习状态、提交记录、标记和当前页面判断步骤。
+`?demo=1` 在创建数据库前选定独立内存工作区，即使同时传入 `storage=files` 也不打开备用题库。示例模式的偏好存在内存，跳过文件持久化与未保存提醒。
+
+`DemoGuide.vue` 控制八步导览，监听选择、提交结果和标记。演示操作通过 `Practice.vue` 的 `tourAction` 调用现有练习逻辑。`App.vue` 的 `visitTour` 复用同一轮练习和阅读，阅读时选中该轮存档。`useTourSpotlight.ts` 根据页面元素的位置控制高亮和说明卡，在滚动、尺寸变化和题图载入后更新位置。调整题库、题面、批注或阅读布局时，同步检查导览的目标选择器。第 4 题的圈画示范依赖当前速度图的裁切范围。
+
+示例体验优先读取预渲染的题目页和切题坐标，失败时尝试现场解析 PDF。主动加入个人题库时顺序相反，以便能保留完整 PDF。两条路径均核对 TXT 的题号、题型与选项数，两者都失败才使用纯文字。图片版沿用 PDF 的卷和题目 ID，各题的 `originalId` 指向实际保存的 PNG。切题区仍按原卷页码标注。浏览器不支持 `createImageBitmap` 时，题图和原页改用普通图片元素解码。此预渲染只处理固定示例卷，不读取用户资料。
 
 `App.vue` 挂载后调用 `refresh()`。首次连接通过 `connect()` 打开指定存储，必要时启动备用工作区，再由 `snapshot()` 取出试卷、题目、历史、各轮进度和学习存档。页面使用 `shallowRef<Snapshot>` 持有视图快照。部分写操作后会重新取快照，翻题等高频操作会局部更新。用户正在看的轮次由 key 保持，不能随便换成另一条最新进度。
 
@@ -72,7 +76,7 @@
 ### 原图切题
 
 1. `layout.ts / detectLayout` 读取 PDF.js 文字项及页面坐标。`pageLines` 组行，`splitLayout` 根据题号、分节和位置产生切题建议。`snapRegions` 尝试在图像上对齐切边。自动定位对规则单栏文档更可靠。
-2. 浏览器中额外的像素对齐和截图框检测分支目前限制在 80 页以内。扫描文档整卷都没有文字行时，`screenLayout.ts / screenFrame` 寻找重复浅色边缘和选项卡等特征。符合条件时优先只识别短题头，题干、公式和选项保留原像素。未匹配页需要核对。这个页数限制不等同于“超过 80 页的 PDF 一律不能打开”。
+2. 浏览器的像素对齐、截图框检测和扫描卷定位目前限于 80 页以内。文字路径没有切出题且每页正文文字极少时，优先用 `screenLayout.ts / screenFrame` 定位手机截图卷，只识别短题头。全卷未命中截图框时，`scanLayout.ts` 按行间距、左侧题号位置和得分框定位单栏题目。`layout.ts / applyScans` 处理重度彩色笔迹提示、题号顺序和未匹配页。扫描题面保留原像素。
 3. `CutEditor.vue` 让用户调整边界、重框、拆分、合并及追加跨页。`layoutScan` 生成题目。原卷 ID 使用 `page-` 加文件指纹前 24 位。以 `originalId` 和归一化 `Region[]` 保存位置，区域含页码、横纵位置和宽高。题目可以由多块区域组成。
 4. `pageCanvas.ts` 按需渲染原页并复用近期结果，`cropPage` 裁出所需区域。避免将每一整页都常驻为大位图。题图层和笔迹层应共享坐标基准。
 
@@ -80,8 +84,12 @@
 
 1. `pdf.ts` 提取文字或逐页提供图片。常规文字模式缺少文字层时可进入 OCR，手机一页一题模式针对截图布局整理。混合文本层或图文页面仍需核对。
 2. `ocr.ts` 用 Tesseract.js 和本地中英文模型。当前 `laneCount` 在任务至少 4 个、核心数至少 4 且可获知内存不少于 4 GB 或未知时选 2 个通道，否则 1 个。并行处理仍需保留页序。性能调查区分首次引擎启动、PDF 渲染、OCR、文字后处理和最终入库。
-3. `recognition.ts` 处理页面证据、状态栏与导航、选项顺序、合并疑点、缺失或重复题号及告警。`questionText.ts` 分节分题，`parse.ts` 形成 `Scan`。文字卷 ID 取规范化文本指纹前 24 位，不能用文件名替代。相同原件与相同试卷是两层去重。
+3. `recognition.ts` 处理页面证据、状态栏与导航、选项顺序、合并疑点、缺失或重复题号及告警。`questionText.ts` 分节分题，`parse.ts` 形成 `Scan`。纯文字卷 ID 取规范化文本指纹前 24 位，带题图的 Word 卷优先取文件指纹，无原件时合并文本与图片计算指纹。卷名不参与去重。
 4. 两条路径最终都走勾选预览和校对。`ReviewPanel.vue` 编辑，`review.ts` 校验及计算状态。`prepareScans` 先处理附件，`saveScans` 再用同一事务写入试卷、题目和所选原件。失败时保留预览，可导出导入草稿。
+
+### Word 题图
+
+`office.ts` 读取 DOCX 正文引用的 `word/media/` 内嵌图片。`wordFigures.ts` 支持 PNG、JPEG、GIF、WebP 和部分旧版公式的 WMF 预览，不执行嵌入对象或请求外链。正文以 `〔图1〕` 等标记引用图片。`parse.ts` 只把每题用到的图放到题目或残题的可选 `figures` 字段中，`InlineFigures.vue` 校验后显示。无需新增对象仓库。
 
 ## 5. 存储、备份和可恢复性
 

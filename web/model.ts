@@ -18,6 +18,7 @@ export function written(kind: string) {
 export type Kind = (typeof types)[number]
 export type History = '答对' | '答错' | '未答' | '未知'
 export interface UnreadBlock {
+  figures?: Figures
   key: string
   no: number
   kind: string
@@ -63,7 +64,18 @@ export interface Paper {
   expectedSource?: string
   pending?: UnreadBlock[]
 }
+export type Figure = { src: string; em?: number }
+export type Figures = Record<string, Figure>
+export function isFigure(figure?: Figure): figure is Figure {
+  return (
+    !!figure &&
+    typeof figure.src === 'string' &&
+    /^data:image\/(png|jpeg|webp|gif);base64,/.test(figure.src) &&
+    (figure.em === undefined || (Number.isFinite(figure.em) && figure.em > 0))
+  )
+}
 export interface Question {
+  figures?: Figures
   regions?: Region[]
   originalId?: string
   section?: string
@@ -126,6 +138,8 @@ export interface TableRow {
   explanation: string
 }
 export interface InputText {
+  figures?: Figures
+  pasted?: boolean
   prepared?: Scan
   files?: File[]
   ocr?: 'needed' | 'recognized'
@@ -193,15 +207,17 @@ export function promptFor(qs: Question[], explain = false) {
     题型: q.kind,
     题干: q.stem,
     选项: q.options.map((s, i) => labels(q)[i] + '. ' + s),
-    提醒: q.regions
-      ? '原题含图，请查阅随附原卷第 ' +
-        q.regions.map((r) => r.page).join('、') +
-        ' 页 ' +
-        q.section +
-        ' 第 ' +
-        q.sourceNo +
-        ' 题。未看到原图请留空。'
-      : q.note,
+    提醒: q.figures
+      ? '本题含 Word 图片或公式，请先向用户索取对应原图，未看到原图请留空。'
+      : q.regions
+        ? '原题含图，请查阅随附原卷第 ' +
+          q.regions.map((r) => r.page).join('、') +
+          ' 页 ' +
+          q.section +
+          ' 第 ' +
+          q.sourceNo +
+          ' 题。未看到原图请留空。'
+        : q.note,
   }))
   if (explain)
     return [

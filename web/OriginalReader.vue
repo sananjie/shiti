@@ -5,6 +5,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist/legacy
 import type { Material, Region } from './model.ts'
 import { extension } from './formats.ts'
 import { readerIssue } from './readerStatus.ts'
+import { drawPicture } from './pageCanvas.ts'
 const props = defineProps<{ files: File[]; material?: Material; startPage?: number }>()
 const emit = defineEmits<{ back: []; update: [change: Partial<Material>] }>()
 const selecting = ref(false),
@@ -79,16 +80,7 @@ async function show(n: number) {
         sheet.cleanup()
       }
     } else {
-      const bitmap = await createImageBitmap(props.files[n - 1])
-      try {
-        if (closed) return
-        const scale = Math.min(1, 3200 / Math.max(bitmap.width, bitmap.height))
-        target.width = Math.round(bitmap.width * scale)
-        target.height = Math.round(bitmap.height * scale)
-        target.getContext('2d')!.drawImage(bitmap, 0, 0, target.width, target.height)
-      } finally {
-        bitmap.close()
-      }
+      await drawPicture(props.files[n - 1], target, 3200)
     }
   } catch {
     error.value = '本页无法显示，请检查原文件。'
